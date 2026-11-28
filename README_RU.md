@@ -211,10 +211,11 @@ sneaker_bot/
 
 ## Авторы
 
-- [Kirill](https://github.com/Kirill-Unix) - парсеры, обработчики, новости,
-  исходный бот.
-- [Nikita Pugach](https://github.com/Nikita-Pugach) - пошаговый поиск (FSM),
-  исправления парсера цен, работа с конфигурацией, упаковка и документация.
+- [Kirill](https://github.com/Kirill-Unix) - каркас проекта: разделение на
+  хендлеры, меню, парсеры новостей и цен, первая упаковка в Docker.
+- [Nikita Pugach](https://github.com/Nikita-Pugach) - поиск и фильтры,
+  история запросов, подписки на цену, API Kufar и bunt.by, тесты, CI,
+  настройка Docker, документация.
 
 ## Лицензия
 

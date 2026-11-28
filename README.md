@@ -211,10 +211,11 @@ call it from the search flow.
 
 ## Authors
 
-- [Kirill](https://github.com/Kirill-Unix) - parsers, handlers, news, the
-  original bot.
-- [Nikita Pugach](https://github.com/Nikita-Pugach) - guided search flow (FSM),
-  price parser fixes, configuration handling, packaging and docs.
+- [Kirill](https://github.com/Kirill-Unix) - project skeleton: handlers split,
+  menus, news and price parsers, first Docker packaging.
+- [Nikita Pugach](https://github.com/Nikita-Pugach) - search pipeline, price
+  filters, search history, price watches, Kufar and bunt.by APIs, tests, CI,
+  Docker setup, documentation.
 
 ## License
 
