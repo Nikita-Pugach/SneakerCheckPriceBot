@@ -79,7 +79,7 @@ async def _ask_size(ctx, state: FSMContext) -> None:
     await send_prompt(
         ctx,
         state,
-        text="Выберите размер кнопками или напишите его. «Не важно» — без размера.",
+        text="Выберите размер кнопками или напишите его. «Не важно» - без размера.",
         reply_markup=sizes_keyboard(),
     )
 

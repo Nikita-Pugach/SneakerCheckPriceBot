@@ -32,7 +32,7 @@ async def start_command(message: Message, state: FSMContext):
     if not await checker_sub(bot, user_id):
         sent = await send_prompt(message, state, "👻Чтобы пользоваться, подпишись на канал👻", reply_markup=sub_menu)
     else:
-        # send_head_menu может возвращать Message; если нет — используем record_and_send
+        # send_head_menu может возвращать Message; если нет - используем record_and_send
         sent = await send_head_menu(message, state, text='📩Выберите дальнейшее действие📩')
 
     # удаляем команду пользователя, чтобы не засорять чат
