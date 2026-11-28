@@ -1,7 +1,7 @@
 # SneakerCheckPriceBot
 
 A Telegram bot that finds and compares sneaker prices across stores and delivers
-the latest sneaker news — asynchronous, container-ready, and small enough to read
+the latest sneaker news - asynchronous, container-ready, and small enough to read
 in one sitting.
 
 [Русская версия](./README_RU.md)
@@ -22,16 +22,16 @@ in one sitting.
 
 ## What it does
 
-- **Price check** — searches several stores and shows matching offers with prices
+- **Price check** - searches several stores and shows matching offers with prices
   and links.
-- **Guided search** — instead of one free-text prompt the bot walks the user
+- **Guided search** - instead of one free-text prompt the bot walks the user
   through brand → model → size as a conversation (aiogram FSM), with a "show
   everything" shortcut at every step.
-- **News** — the latest sneaker headlines for the last N hours, pulled from an
+- **News** - the latest sneaker headlines for the last N hours, pulled from an
   RSS feed.
-- **Subscription gate** — the bot checks that the user is subscribed to a channel
+- **Subscription gate** - the bot checks that the user is subscribed to a channel
   before unlocking the menu.
-- **Menu-driven UI** — inline keyboards, no commands to memorise beyond `/start`.
+- **Menu-driven UI** - inline keyboards, no commands to memorise beyond `/start`.
 
 An "order sneakers" flow (a link to the partner store) is planned but not
 implemented yet.
@@ -44,7 +44,7 @@ implemented yet.
 | sneakers.by | catalogue pages, then the product page for the price |
 | kufar.by | its public JSON search API, prices come with the results |
 
-Kufar is a classifieds board, so conditions and prices vary — it is there for
+Kufar is a classifieds board, so conditions and prices vary - it is there for
 coverage, not as a shop. A new store is a module in `sneaker_bot/parsers/` with a
 search function and a price extractor.
 
@@ -193,7 +193,7 @@ sneaker_bot/
 
 ## FAQ
 
-**The bot does not start.** Check `.env` — a missing `SECRET_TOKEN_BOT` is the
+**The bot does not start.** Check `.env` - a missing `SECRET_TOKEN_BOT` is the
 usual cause. Then confirm Python 3.12 and Poetry are installed.
 
 **How do I add a store?** Add a parser function in `parsers/price_parser.py` and
@@ -204,9 +204,9 @@ call it from the search flow.
 
 ## Authors
 
-- [Kirill](https://github.com/Kirill-Unix) — parsers, handlers, news, the
+- [Kirill](https://github.com/Kirill-Unix) - parsers, handlers, news, the
   original bot.
-- [Nikita Pugach](https://github.com/Nikita-Pugach) — guided search flow (FSM),
+- [Nikita Pugach](https://github.com/Nikita-Pugach) - guided search flow (FSM),
   price parser fixes, configuration handling, packaging and docs.
 
 ## License
