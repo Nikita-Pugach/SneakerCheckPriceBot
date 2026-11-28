@@ -22,16 +22,11 @@ HEADERS = {
 PER_CAT = int(os.getenv("PER_CAT", 5))
 PAGE_DELAY = 0.4  # pause between catalogue pages, so one bot does not hammer a shop
 PRICE_CONCURRENCY = 6  # product pages are fetched a few at a time, not all at once
-BASE = os.getenv("BASE_URL", "")
-CATALOGS = [
-    urljoin(BASE, os.getenv("CATALOG_MEN_PATH") or ""),
-    urljoin(BASE, os.getenv("CATALOG_WOMEN_PATH") or ""),
-]
+# bunt.by is read through its Store API, so only sneakers.by is crawled.
 SNEAKERS = {
     "женские": os.getenv("SNEAKERS_WOMEN_URL") or "",
     "мужские": os.getenv("SNEAKERS_MEN_URL") or "",
 }
-MAX_PAGES_BUNT = int(os.getenv("MAX_PAGES_BUNT", 1))
 MAX_PAGES_SNEAK = int(os.getenv("MAX_PAGES_SNEAK", 1))
 
 SUCCESS_STICKERS = [
