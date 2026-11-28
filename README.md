@@ -136,6 +136,9 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" \
   -e DB_PATH=/app/data/bot.db sneaker-bot
 ```
 
+Run either the container or the local bot, never both: Telegram allows a
+single long poller, and the second one dies with `409 Conflict`.
+
 ## Keeping it running
 
 `run_bot.ps1` starts the bot and restarts it after a crash, backing off from

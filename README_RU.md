@@ -134,6 +134,9 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" \
   -e DB_PATH=/app/data/bot.db sneaker-bot
 ```
 
+Запускайте либо контейнер, либо локального бота — но не оба сразу: Telegram
+держит только один long polling, второй процесс падает с `409 Conflict`.
+
 ## Автозапуск и падения
 
 `run_bot.ps1` запускает бота и перезапускает его после падения, увеличивая

@@ -1,0 +1,18 @@
+# Build context for the bot image: only the package and the lock file matter.
+.venv/
+.git/
+.github/
+data/
+tests/
+docs/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.env
+.env.*
+!.env.template
+docker-compose.yml
+run_bot.ps1
+*.md
+!README.md
