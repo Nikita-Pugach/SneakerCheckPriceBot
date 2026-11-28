@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass, field
 
+from sneaker_bot.services.duplicates import render_comparison
 from sneaker_bot.services.price_format import format_amount, parse_price, plural
 
 NOT_FOUND = "Товар не найден ни в одном магазине."
@@ -176,8 +177,11 @@ def render(
         if note:
             header = f"{header}\n{note}" if header else note
 
+    comparison = render_comparison(filtered)
+    top = [part for part in (header, comparison) if part]
+
     body = "\n".join(parts).strip()
-    message = f"{header}\n\n{body}" if header else body
+    message = f"{chr(10).join(top)}\n\n{body}" if top else body
 
     if len(visible) < len(filtered):
         message += f"\n\nПоказано {len(visible)} из {len(filtered)}."
