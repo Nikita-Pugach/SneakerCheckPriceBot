@@ -25,7 +25,6 @@ _NOISE = {
 }
 
 _PUNCTUATION = re.compile(r"[^a-zа-я0-9' ]+")
-_SPACES = re.compile(r"\s+")
 
 
 def _value(offer: "Offer") -> float | None:

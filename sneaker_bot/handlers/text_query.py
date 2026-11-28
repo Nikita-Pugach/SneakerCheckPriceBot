@@ -48,6 +48,8 @@ async def suggest_search(message: Message, state: FSMContext) -> None:
         return
 
     await state.update_data(pending_query=query)
+    # A second typed query replaces the first suggestion instead of stacking.
+    await delete_last_prompt_on_reply(state, message.bot, message.chat.id)
     await send_prompt(
         message,
         state,

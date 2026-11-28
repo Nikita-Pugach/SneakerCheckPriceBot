@@ -224,6 +224,7 @@ async def target_text(message: Message, state: FSMContext) -> None:
         pass
 
     if value is None:
+        await delete_last_prompt_on_reply(state, message.bot, message.chat.id)
         await send_prompt(
             message,
             state,

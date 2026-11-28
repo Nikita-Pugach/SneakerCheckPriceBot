@@ -1,6 +1,6 @@
 """Offers: one shape for every shop, so filters and rendering stay in one place."""
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 
 from sneaker_bot.services.duplicates import render_comparison
 from sneaker_bot.services.price_format import format_amount, parse_price, plural
