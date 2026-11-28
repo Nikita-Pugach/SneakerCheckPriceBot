@@ -51,7 +51,7 @@ async def _render_list(query: CallbackQuery, state: FSMContext) -> None:
         active = sum(1 for row in rows if row["active"])
         text = (
             f"🔔 <b>Ваши подписки</b> ({active} из {subscriptions.MAX_PER_USER})\n"
-            "Проверяю каждый час, пишу при падении цены "
+            "Проверяю каждые 3 часа, пишу при падении цены "
             "и когда появляются новые объявления."
         )
 
@@ -94,7 +94,7 @@ async def add_subscription(query: CallbackQuery, state: FSMContext) -> None:
         parts.append("только б/у")
     if results.get("city"):
         parts.append(results["city"])
-    parts.append("Проверяю каждый час.")
+    parts.append("Проверяю каждые 3 часа.")
 
     await query.answer("Подписка добавлена")
     await record_and_send(query, state, text=" · ".join(parts), reply_markup=back_menu)
@@ -132,7 +132,7 @@ async def manage_subscription(query: CallbackQuery, state: FSMContext) -> None:
         await query.answer("Включена" if not row["active"] else "На паузе")
     elif action == "info":
         await query.answer(
-            "Проверяю каждый час. Тихие часы: 23:00-09:00.", show_alert=False
+            "Проверяю каждые 3 часа. Тихие часы: 23:00-09:00.", show_alert=False
         )
         return
     else:
