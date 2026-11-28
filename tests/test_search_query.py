@@ -22,3 +22,34 @@ from sneaker_bot.services.search_query import build_query
 )
 def test_build_query(brand, model, size, expected):
     assert build_query(brand, model, size) == expected
+
+# --- title matching -------------------------------------------------------
+
+from sneaker_bot.services.search_query import matches_title, title_tokens
+
+
+def test_size_is_not_a_title_token():
+    assert title_tokens("nike air max 42") == ["nike", "air", "max"]
+
+
+def test_decimal_sizes_are_dropped_too():
+    assert title_tokens("adidas samba 44,5") == ["adidas", "samba"]
+    assert title_tokens("adidas samba 44.5") == ["adidas", "samba"]
+
+
+def test_two_digit_model_numbers_stay():
+    # "90" is part of the model name, not a shoe size.
+    assert title_tokens("nike air max 90") == ["nike", "air", "max", "90"]
+
+
+def test_every_token_must_match():
+    assert matches_title("Nike Air Max 90 Essential", ["nike", "air max"])
+    assert not matches_title("Nike Dunk Low", ["nike", "air max"])
+
+
+def test_no_tokens_matches_everything():
+    assert matches_title("anything at all", [])
+
+
+def test_matching_ignores_case():
+    assert matches_title("NIKE DUNK LOW", ["nike", "dunk"])

@@ -3,7 +3,8 @@
 import time
 
 TTL_SECONDS = 600
-MAX_ENTRIES = 64
+# Catalogue pages are cached too, so the limit has to fit several shops.
+MAX_ENTRIES = 256
 
 _store: dict[str, tuple[float, list[dict]]] = {}
 

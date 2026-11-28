@@ -5,7 +5,6 @@ import logging
 import random
 from html import escape
 from typing import Union
-from urllib.parse import urljoin
 
 import aiohttp
 from aiogram.exceptions import TelegramBadRequest
@@ -15,13 +14,11 @@ from bs4 import BeautifulSoup
 
 from sneaker_bot.menu.know_menu import know_menu
 from sneaker_bot.menu.results_menu import PAGE_SIZE, results_menu
+from sneaker_bot.parsers.bunt_api import search as bunt_search
 from sneaker_bot.parsers.kufar_parser import search as kufar_search
 from sneaker_bot.parsers.price_parser import (
-    BASE,
-    CATALOGS,
     FAIL_STICKERS,
     HEADERS,
-    MAX_PAGES_BUNT,
     MAX_PAGES_SNEAK,
     PAGE_DELAY,
     PER_CAT,
@@ -36,6 +33,7 @@ from sneaker_bot.services import cache, history
 from sneaker_bot.services.messages import track
 from sneaker_bot.services.offers import CONDITION_NEW, Offer, apply_filters, render, value_of
 from sneaker_bot.services.products import is_footwear, is_new
+from sneaker_bot.services.search_query import matches_title, title_tokens
 from sneaker_bot.services.send_messages import record_and_send
 from sneaker_bot.tasks import tasks
 
@@ -45,6 +43,8 @@ PRODUCT_CARD_SELECTOR = (
     "div[class*='product'], li[class*='product'], article[class*='product']"
 )
 ANY_CARD_SELECTOR = "div, li, article"
+
+SHOPS_BUSY_NOTE = "⏳ Ищем ещё в bunt.by и sneakers.by…"
 
 
 async def _price_of(session: aiohttp.ClientSession, item: tuple[str, str]) -> tuple[str, str, str]:
@@ -69,23 +69,149 @@ def _cards(soup: BeautifulSoup) -> list:
     return cards or soup.select(ANY_CARD_SELECTOR)
 
 
-def _offers_from_shop(shop: str, priced: dict, categories: dict[str, str]) -> list[Offer]:
-    """Turn the per-gender dict into offers; shop items are always new."""
-    offers: list[Offer] = []
-    for key, items in priced.items():
-        category = categories.get(key, "")
-        for title, price, url in items:
-            offers.append(
-                Offer(
-                    shop=shop,
-                    title=title,
-                    price=price,
-                    url=url,
-                    category=category,
-                    condition=CONDITION_NEW,
+def _sneakers_page(url: str, page: int) -> str:
+    return url if page == 1 else f"{url}?page={page}"
+
+
+async def _cards_for(session: aiohttp.ClientSession, url: str) -> list[tuple[str, str]]:
+    """Parsed cards of one catalogue page, cached for ten minutes.
+
+    A different size of the same query used to re-download every catalogue
+    page; now only the first run pays for it.
+    """
+    key = "page::" + url
+    cached = cache.get(key)
+    if cached is not None:
+        return [(item.get("title", ""), item.get("url", "")) for item in cached]
+
+    soup = await fetch_html(session, url)
+    if soup is None:
+        return []
+
+    cards: list[dict] = []
+    for card in _cards(soup):
+        # The catalogue URL is the right base for relative links; the global
+        # BASE points at bunt.by and used to break sneakers.by product links.
+        found = find_title_and_link(card, url)
+        if found:
+            cards.append({"title": found[0], "url": found[1]})
+
+    cache.put(key, cards)
+    return [(item["title"], item["url"]) for item in cards]
+
+
+async def _collect_catalog(
+    session: aiohttp.ClientSession,
+    url: str,
+    page_url,
+    tokens: list[str],
+    limit: int,
+    max_pages: int,
+) -> list[tuple[str, str]]:
+    """First `limit` matching products of one catalogue."""
+    seen: set[str] = set()
+    items: list[tuple[str, str]] = []
+
+    for page in range(1, max_pages + 1):
+        cards = await _cards_for(session, page_url(url, page))
+        if not cards:
+            break
+
+        for title, item_url in cards:
+            if not matches_title(title, tokens):
+                continue
+            if not is_footwear(title):
+                continue
+            if not is_new(seen, title, item_url):
+                continue
+            items.append((title, item_url))
+            if len(items) >= limit:
+                return items
+
+        if page < max_pages:
+            await asyncio.sleep(PAGE_DELAY)
+
+    return items
+
+
+def _catalog_specs() -> list[tuple[str, str, str, object, int]]:
+    """Only sneakers.by is crawled now: bunt.by has a JSON API instead."""
+    specs: list[tuple[str, str, str, object, int]] = []
+
+    for kind, base in SNEAKERS.items():
+        if not base or not base.strip():
+            continue
+        category = "Мужские" if kind == "мужские" else "Женские"
+        specs.append(("sneakers.by", category, base, _sneakers_page, MAX_PAGES_SNEAK))
+
+    return specs
+
+
+async def _shop_offers(query: str) -> list[Offer]:
+    """bunt.by through its API, sneakers.by through the catalogue, in parallel."""
+    tokens = title_tokens(query)
+    specs = _catalog_specs()
+    phrase = " ".join(tokens)
+
+    async with aiohttp.ClientSession(headers=HEADERS) as session:
+        tasks = [bunt_search(session, phrase, PER_CAT)]
+        tasks += [
+            _collect_catalog(session, url, page_url, tokens, PER_CAT, max_pages)
+            for _shop, _category, url, page_url, max_pages in specs
+        ]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        bunt_result, catalog_results = results[0], results[1:]
+
+        offers: list[Offer] = []
+        if isinstance(bunt_result, BaseException):
+            logger.warning("bunt API failed: %s", bunt_result)
+        else:
+            for item in bunt_result:
+                offers.append(
+                    Offer(
+                        shop="bunt.by",
+                        title=item["title"],
+                        price=item["price"],
+                        url=item["url"],
+                        condition=CONDITION_NEW,
+                    )
                 )
+
+        found: list[tuple[str, str, str, str]] = []
+        for spec, result in zip(specs, catalog_results):
+            shop, category, url = spec[0], spec[1], spec[2]
+            if isinstance(result, BaseException):
+                logger.warning("catalogue %s failed: %s", url, result)
+                continue
+            for title, item_url in result:
+                found.append((shop, category, title, item_url))
+
+        semaphore = asyncio.Semaphore(PRICE_CONCURRENCY)
+
+        async def priced(entry: tuple[str, str, str, str]) -> Offer:
+            shop, category, title, item_url = entry
+            async with semaphore:
+                final_title, price, final_url = await _price_of(session, (title, item_url))
+            return Offer(
+                shop=shop,
+                title=final_title,
+                price=price,
+                url=final_url,
+                category=category,
+                condition=CONDITION_NEW,
             )
+
+        offers += list(await asyncio.gather(*[priced(entry) for entry in found]))
+
     return offers
+
+
+async def _kufar_offers(query: str) -> list[Offer]:
+    """Kufar answers in well under a second, so it goes first."""
+    async with aiohttp.ClientSession(headers=HEADERS) as session:
+        items = await kufar_search(session, query, PER_CAT)
+    return _offers_from_kufar(items)
 
 
 def _offers_from_kufar(items: list[dict]) -> list[Offer]:
@@ -102,115 +228,16 @@ def _offers_from_kufar(items: list[dict]) -> list[Offer]:
     ]
 
 
-async def _collect_offers(query: str) -> list[Offer]:
-    """Scrape every shop once and return the offers."""
-    raw_bunt: dict[str, list] = {"muzhskie": [], "zhenskie": []}
-    raw_sneakers: dict[str, list] = {"женские": [], "мужские": []}
-    seen_bunt: set[str] = set()
-    seen_sneakers: set[str] = set()
-
-    async with aiohttp.ClientSession(headers=HEADERS) as session:
-        # bunt.by: catalogue pages
-        for catalogue_url in CATALOGS:
-            if not catalogue_url or not catalogue_url.strip():
-                continue
-            key = "muzhskie" if "muzh" in catalogue_url.lower() else "zhenskie"
-
-            for page in range(1, MAX_PAGES_BUNT + 1):
-                if len(raw_bunt[key]) >= PER_CAT:
-                    break
-                page_url = (
-                    catalogue_url
-                    if page == 1
-                    else urljoin(catalogue_url, f"/page/{page}/")
-                )
-                if page > 1:
-                    await asyncio.sleep(PAGE_DELAY)
-                soup = await fetch_html(session, page_url)
-                if soup is None:
-                    break
-                for card in _cards(soup):
-                    found = find_title_and_link(card, BASE or catalogue_url)
-                    if not found:
-                        continue
-                    title, url = found
-                    if query and query.strip() and query.lower() not in title.lower():
-                        continue
-                    if not is_footwear(title):
-                        continue
-                    if not is_new(seen_bunt, title, url):
-                        continue
-                    raw_bunt[key].append((title, url))
-                    if len(raw_bunt[key]) >= PER_CAT:
-                        break
-
-        # sneakers.by: catalogue pages
-        for kind, base in SNEAKERS.items():
-            if not base or not base.strip():
-                continue
-            for page in range(1, MAX_PAGES_SNEAK + 1):
-                if len(raw_sneakers[kind]) >= PER_CAT:
-                    break
-                page_url = base if page == 1 else f"{base}?page={page}"
-                if page > 1:
-                    await asyncio.sleep(PAGE_DELAY)
-                soup = await fetch_html(session, page_url)
-                if soup is None:
-                    break
-                for card in _cards(soup):
-                    found = find_title_and_link(card, BASE or base)
-                    if not found:
-                        continue
-                    title, url = found
-                    if query and query.strip() and query.lower() not in title.lower():
-                        continue
-                    if not is_footwear(title):
-                        continue
-                    if not is_new(seen_sneakers, title, url):
-                        continue
-                    raw_sneakers[kind].append((title, url))
-                    if len(raw_sneakers[kind]) >= PER_CAT:
-                        break
-
-        # Product pages are fetched with a cap on concurrency: a polite crawl
-        # instead of a hundred parallel requests at a small shop.
-        semaphore = asyncio.Semaphore(PRICE_CONCURRENCY)
-
-        async def priced(item):
-            async with semaphore:
-                return await _price_of(session, item)
-
-        bunt_prices = {
-            key: await asyncio.gather(*[priced(item) for item in items])
-            for key, items in raw_bunt.items()
-        }
-        sneaker_prices = {
-            key: await asyncio.gather(*[priced(item) for item in items])
-            for key, items in raw_sneakers.items()
-        }
-
-        # Kufar returns prices and the item condition in the search response.
-        kufar_items = await kufar_search(session, query, PER_CAT)
-
-    offers = _offers_from_shop(
-        "bunt.by", bunt_prices, {"muzhskie": "Мужские", "zhenskie": "Женские"}
-    )
-    offers += _offers_from_shop(
-        "sneakers.by", sneaker_prices, {"мужские": "Мужские", "женские": "Женские"}
-    )
-    offers += _offers_from_kufar(kufar_items)
-    return offers
-
-
 async def process_price_search(
     user_id: int,
     query_ctx: Union[Message, CallbackQuery],
     state: FSMContext,
     query: str,
 ) -> None:
-    """Search both stores for `query`, send a sticker and a result message."""
+    """Search every shop for `query`, send a sticker and a result message."""
     logger.info("price search started for user %s, query=%r", user_id, query)
     loading = None
+    early_message = None
     try:
         cached = cache.get(query)
         if cached is None:
@@ -219,10 +246,22 @@ async def process_price_search(
                 state,
                 text=(
                     f"🔎 Ищем: <b>{escape(query.strip() or 'все кроссовки')}</b>\n"
-                    "Проверяем bunt.by, sneakers.by и kufar.by — обычно 20–40 секунд."
+                    "Проверяем bunt.by, sneakers.by и kufar.by."
                 ),
             )
-            offers = await _collect_offers(query)
+
+            kufar = await _kufar_offers(query)
+            priced_kufar = [offer for offer in kufar if value_of(offer) is not None]
+            if priced_kufar:
+                # Show what Kufar already found instead of a minute of silence.
+                early_message = await record_and_send(
+                    query_ctx,
+                    state,
+                    text=f"{render(kufar, limit=PAGE_SIZE)}\n\n{SHOPS_BUSY_NOTE}",
+                    disable_web_page_preview=True,
+                )
+
+            offers = await _shop_offers(query) + kufar
             cache.put(query, [offer.to_dict() for offer in offers])
         else:
             offers = [Offer.from_dict(item) for item in cached]
@@ -258,13 +297,25 @@ async def process_price_search(
 
         text = render(offers, previous_min=previous, limit=PAGE_SIZE)
         total = len(apply_filters(offers))
-        sent = await record_and_send(
-            query_ctx,
-            state,
-            text=text,
-            reply_markup=results_menu(has_more=total > PAGE_SIZE),
-            disable_web_page_preview=True,
-        )
+        keyboard = results_menu(has_more=total > PAGE_SIZE)
+
+        if early_message is not None:
+            try:
+                await early_message.edit_text(
+                    text, reply_markup=keyboard, disable_web_page_preview=True
+                )
+            except TelegramBadRequest:
+                early_message = None
+
+        if early_message is None:
+            await record_and_send(
+                query_ctx,
+                state,
+                text=text,
+                reply_markup=keyboard,
+                disable_web_page_preview=True,
+            )
+
         await state.update_data(
             results={
                 "query": query,
