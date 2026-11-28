@@ -54,8 +54,13 @@ def apply_filters(
     offers: list[Offer],
     max_price: float | None = None,
     condition: str | None = None,
+    city: str | None = None,
 ) -> list[Offer]:
-    """Keep priced offers that satisfy the price cap and the condition."""
+    """Keep priced offers that satisfy the price cap, condition and city.
+
+    The city only applies to marketplaces that publish it (Kufar). Shops have
+    no region: they ship from a warehouse, so they stay in the list.
+    """
     wanted = _normalise_condition(condition)
     kept: list[Offer] = []
     for offer in offers:
@@ -66,6 +71,12 @@ def apply_filters(
             continue
         if wanted is not None and offer.condition != wanted:
             continue
+        if city and offer.region:
+            region = offer.region.strip().lower()
+            wanted_city = city.strip().lower()
+            # "Минск" should also accept "Минская область": both are around Minsk.
+            if not region.startswith(wanted_city):
+                continue
         kept.append(offer)
     return kept
 
@@ -112,17 +123,20 @@ def render(
     condition: str | None = None,
     previous_min: float | None = None,
     limit: int | None = None,
+    city: str | None = None,
 ) -> str:
     """Build the Telegram message for the offers that pass the filters.
 
     `limit` shows only the first N offers but keeps the summary for all of them,
     which is what the "show more" button needs.
     """
-    filtered = apply_filters(offers, max_price=max_price, condition=condition)
+    filtered = apply_filters(
+        offers, max_price=max_price, condition=condition, city=city
+    )
     if not filtered:
         if not offers:
             return NOT_FOUND
-        if max_price is not None or condition:
+        if max_price is not None or condition or city:
             return FILTERED_OUT
         return NOT_FOUND
 

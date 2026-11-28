@@ -129,3 +129,58 @@ def test_no_footer_when_everything_is_visible():
     text = render(offers, limit=6)
     assert "Показано" not in text
 
+
+
+def test_city_filter_keeps_only_the_matching_marketplace_offers():
+    minsk = Offer(shop="kufar.by", title="Minsk pair", price="200 BYN", url="u1", region="Минск")
+    gomel = Offer(shop="kufar.by", title="Gomel pair", price="200 BYN", url="u2", region="Гомель")
+    kept = apply_filters([minsk, gomel], city="Минск")
+    assert [offer.title for offer in kept] == ["Minsk pair"]
+
+
+def test_city_filter_keeps_shops_that_have_no_region():
+    shop = Offer(shop="bunt.by", title="Shop pair", price="300 BYN", url="u1")
+    kufar = Offer(shop="kufar.by", title="Gomel pair", price="200 BYN", url="u2", region="Гомель")
+    kept = apply_filters([shop, kufar], city="Минск")
+    assert [offer.title for offer in kept] == ["Shop pair"]
+
+
+def test_city_filter_is_case_insensitive():
+    offer = Offer(shop="kufar.by", title="pair", price="200 BYN", url="u", region="минск")
+    assert len(apply_filters([offer], city="Минск")) == 1
+
+
+def test_no_city_means_everywhere():
+    offers = [
+        Offer(shop="kufar.by", title="a", price="200 BYN", url="u1", region="Минск"),
+        Offer(shop="kufar.by", title="b", price="200 BYN", url="u2", region="Гомель"),
+    ]
+    assert len(apply_filters(offers, city=None)) == 2
+
+
+from sneaker_bot.menu.results_menu import CITY_MINSK, results_menu
+
+
+def test_city_buttons_mark_the_active_choice():
+    callbacks = [
+        button.callback_data
+        for row in results_menu(city=CITY_MINSK).inline_keyboard
+        for button in row
+        if button.callback_data
+    ]
+    assert "flt:city:minsk" in callbacks
+    assert "flt:city:any" in callbacks
+
+    texts = [
+        button.text
+        for row in results_menu(city=CITY_MINSK).inline_keyboard
+        for button in row
+    ]
+    assert any(text.startswith("✅") and "Минск" in text for text in texts)
+
+
+def test_minsk_also_accepts_the_minsk_region():
+    region = Offer(shop="kufar.by", title="oblast pair", price="200 BYN", url="u", region="Минская область")
+    other = Offer(shop="kufar.by", title="brest pair", price="200 BYN", url="u2", region="Брестская область")
+    kept = apply_filters([region, other], city="Минск")
+    assert [offer.title for offer in kept] == ["oblast pair"]

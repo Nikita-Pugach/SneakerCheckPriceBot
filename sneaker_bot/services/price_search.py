@@ -322,6 +322,7 @@ async def process_price_search(
                 "offers": [offer.to_dict() for offer in offers],
                 "max_price": None,
                 "condition": None,
+                "city": None,
                 "previous_min": previous,
                 "shown": PAGE_SIZE,
             }

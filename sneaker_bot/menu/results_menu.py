@@ -1,4 +1,4 @@
-"""Keyboard under the search results: price cap, condition, history, more."""
+"""Keyboard under the search results: price, condition, city, history, more."""
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -9,6 +9,9 @@ PAGE_SIZE = 6
 
 CONDITION_LABELS = {"new": "🆕 Новые", "used": "👟 Б/у", "any": "Любое"}
 
+# Only the marketplaces publish a city; the shops ship from a warehouse.
+CITY_MINSK = "Минск"
+
 
 def _mark(text: str, active: bool) -> str:
     return f"✅ {text}" if active else text
@@ -18,8 +21,9 @@ def results_menu(
     max_price: float | None = None,
     condition: str | None = None,
     has_more: bool = False,
+    city: str | None = None,
 ) -> InlineKeyboardMarkup:
-    """Price row, condition row, the "more" row when needed, then navigation."""
+    """Price row, condition row, city row, the "more" row, then navigation."""
     price_row = [
         InlineKeyboardButton(
             text=_mark(f"до {cap}", max_price == cap),
@@ -49,7 +53,18 @@ def results_menu(
         ),
     ]
 
-    rows = [price_row, condition_row]
+    city_row = [
+        InlineKeyboardButton(
+            text=_mark(f"🏙 {CITY_MINSK}", city == CITY_MINSK),
+            callback_data="flt:city:minsk",
+        ),
+        InlineKeyboardButton(
+            text=_mark("🌍 Вся Беларусь", city is None),
+            callback_data="flt:city:any",
+        ),
+    ]
+
+    rows = [price_row, condition_row, city_row]
     if has_more:
         rows.append(
             [InlineKeyboardButton(text="⬇️ Показать ещё", callback_data="flt:more")]

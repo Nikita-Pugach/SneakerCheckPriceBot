@@ -1,4 +1,4 @@
-"""Filter buttons under the results: price cap, new/used, and "show more"."""
+"""Filter buttons under the results: price, condition, city, "show more"."""
 
 import logging
 
@@ -7,7 +7,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
-from sneaker_bot.menu.results_menu import PAGE_SIZE, results_menu
+from sneaker_bot.menu.results_menu import CITY_MINSK, PAGE_SIZE, results_menu
 from sneaker_bot.services.offers import Offer, apply_filters, render
 from sneaker_bot.sub_checker import is_sub
 
@@ -22,36 +22,34 @@ def _trim(text: str) -> str:
     return text if len(text) <= MAX_MESSAGE else text[: MAX_MESSAGE - 1] + "…"
 
 
-def _visible_state(results: dict) -> tuple[float | None, str | None, int]:
-    max_price = results.get("max_price")
-    condition = results.get("condition")
-    shown = results.get("shown") or PAGE_SIZE
-    return max_price, condition, shown
-
-
 async def _rerender(
     query: CallbackQuery,
     state: FSMContext,
     max_price: float | None,
     condition: str | None,
     shown: int,
+    city: str | None,
 ) -> None:
     data = await state.get_data()
     results = data.get("results") or {}
     offers = [Offer.from_dict(item) for item in results.get("offers", [])]
 
-    total = len(apply_filters(offers, max_price=max_price, condition=condition))
+    total = len(
+        apply_filters(offers, max_price=max_price, condition=condition, city=city)
+    )
     text = render(
         offers,
         max_price=max_price,
         condition=condition,
         previous_min=results.get("previous_min"),
         limit=shown,
+        city=city,
     )
     keyboard = results_menu(
         max_price=max_price,
         condition=condition,
         has_more=shown < total,
+        city=city,
     )
 
     try:
@@ -62,7 +60,7 @@ async def _rerender(
         # Usually "message is not modified" when the same filter is pressed twice.
         logger.debug("could not edit the results message: %s", exc)
 
-    results.update(max_price=max_price, condition=condition, shown=shown)
+    results.update(max_price=max_price, condition=condition, shown=shown, city=city)
     await state.update_data(results=results)
 
 
@@ -83,7 +81,10 @@ async def filter_results(query: CallbackQuery, state: FSMContext) -> None:
         await query.answer("Сначала запустите поиск", show_alert=True)
         return
 
-    max_price, condition, shown = _visible_state(results)
+    max_price = results.get("max_price")
+    condition = results.get("condition")
+    city = results.get("city")
+    shown = results.get("shown") or PAGE_SIZE
 
     if kind == "price":
         try:
@@ -95,8 +96,11 @@ async def filter_results(query: CallbackQuery, state: FSMContext) -> None:
     elif kind == "cond":
         condition = None if value == "any" else value
         shown = PAGE_SIZE
+    elif kind == "city":
+        city = CITY_MINSK if value == "minsk" else None
+        shown = PAGE_SIZE
     elif kind == "reset":
-        max_price, condition, shown = None, None, PAGE_SIZE
+        max_price, condition, city, shown = None, None, None, PAGE_SIZE
     elif kind == "more":
         shown += PAGE_SIZE
     else:
@@ -104,4 +108,4 @@ async def filter_results(query: CallbackQuery, state: FSMContext) -> None:
         return
 
     await query.answer()
-    await _rerender(query, state, max_price, condition, shown)
+    await _rerender(query, state, max_price, condition, shown, city)
