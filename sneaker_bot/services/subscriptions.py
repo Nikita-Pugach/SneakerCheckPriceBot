@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
     last_urls     TEXT    NOT NULL DEFAULT '',
     last_checked  TEXT,
     last_notified TEXT,
+    target_price  REAL,
     active        INTEGER NOT NULL DEFAULT 1,
     created_at    TEXT    NOT NULL
 );
@@ -36,7 +37,18 @@ def _connect(path: str | None = None) -> sqlite3.Connection:
     connection = sqlite3.connect(target, timeout=10)
     connection.row_factory = sqlite3.Row
     connection.executescript(_SCHEMA)
+    _migrate(connection)
     return connection
+
+
+def _migrate(connection: sqlite3.Connection) -> None:
+    """Add the columns introduced after the first release."""
+    columns = {
+        row["name"]
+        for row in connection.execute("PRAGMA table_info(subscriptions)").fetchall()
+    }
+    if "target_price" not in columns:
+        connection.execute("ALTER TABLE subscriptions ADD COLUMN target_price REAL")
 
 
 def _now() -> str:
@@ -49,6 +61,7 @@ def add(
     max_price: float | None = None,
     condition: str | None = None,
     city: str | None = None,
+    target_price: float | None = None,
     limit: int = MAX_PER_USER,
     path: str | None = None,
 ) -> int:
@@ -69,7 +82,8 @@ def add(
             if existing["active"]:
                 raise ValueError("Такая подписка уже есть")
             connection.execute(
-                "UPDATE subscriptions SET active = 1 WHERE id = ?", (existing["id"],)
+                "UPDATE subscriptions SET active = 1, target_price = ? WHERE id = ?",
+                (target_price, existing["id"]),
             )
             return int(existing["id"])
 
@@ -82,9 +96,9 @@ def add(
 
         cursor = connection.execute(
             "INSERT INTO subscriptions"
-            " (user_id, query, max_price, condition, city, active, created_at)"
-            " VALUES (?, ?, ?, ?, ?, 1, ?)",
-            (user_id, query, max_price, condition, city, _now()),
+            " (user_id, query, max_price, condition, city, target_price, active, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+            (user_id, query, max_price, condition, city, target_price, _now()),
         )
         return int(cursor.lastrowid)
 
@@ -167,7 +181,9 @@ def url_list(row: dict) -> list[str]:
 def describe(row: dict) -> str:
     """One line for the subscriptions screen."""
     parts = [row["query"]]
-    if row.get("max_price"):
+    if row.get("target_price"):
+        parts.append(f"цель {int(row['target_price'])}")
+    elif row.get("max_price"):
         parts.append(f"до {int(row['max_price'])}")
     if row.get("condition") == "used":
         parts.append("б/у")

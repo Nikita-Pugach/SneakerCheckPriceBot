@@ -99,3 +99,29 @@ def test_describe_mentions_filters_and_price(db):
     assert "б/у" in text
     assert "Минск" in text
     assert "было 210 BYN" in text
+
+
+def test_target_price_is_stored_and_described(db):
+    subscription_id = subscriptions.add(1, "nike", target_price=250, path=db)
+    row = subscriptions.get(subscription_id, path=db)
+    assert row["target_price"] == 250
+    assert "цель 250" in subscriptions.describe(row)
+
+
+def test_schema_gets_the_target_column_on_an_old_database(tmp_path):
+    import sqlite3
+
+    path = str(tmp_path / "old.db")
+    connection = sqlite3.connect(path)
+    connection.execute(
+        "CREATE TABLE subscriptions ("
+        " id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,"
+        " query TEXT NOT NULL, max_price REAL, condition TEXT, city TEXT,"
+        " last_min REAL, last_urls TEXT NOT NULL DEFAULT '', last_checked TEXT,"
+        " last_notified TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL)"
+    )
+    connection.commit()
+    connection.close()
+
+    subscriptions.add(1, "nike", target_price=200, path=path)
+    assert subscriptions.list_for_user(1, path=path)[0]["target_price"] == 200

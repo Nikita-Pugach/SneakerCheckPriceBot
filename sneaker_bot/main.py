@@ -55,10 +55,12 @@ async def notify_admin(text: str) -> None:
 async def main() -> None:
     await set_commands(bot)
     watcher = asyncio.create_task(watch_runner.loop(bot))
+    digester = asyncio.create_task(watch_runner.digest_loop(bot))
     try:
         await dp.start_polling(bot, skip_updates=False)
     finally:
         watcher.cancel()
+        digester.cancel()
 
 
 if __name__ == '__main__':
