@@ -12,6 +12,8 @@ in one sitting.
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![tests](https://github.com/Nikita-Pugach/SneakerCheckPriceBot/actions/workflows/tests.yml/badge.svg)](https://github.com/Nikita-Pugach/SneakerCheckPriceBot/actions/workflows/tests.yml)
 
+> Try it: [@SneakersCheckPrice_bot](https://t.me/SneakersCheckPrice_bot)
+
 ## Screenshots
 
 ![Main menu](docs/screenshots/menu.png)
@@ -27,20 +29,25 @@ in one sitting.
 - **Guided search** - instead of one free-text prompt the bot walks the user
   through brand → model → size as a conversation (aiogram FSM), with a "show
   everything" shortcut at every step.
-- **News** - the latest sneaker headlines for the last N hours, pulled from an
-  RSS feed.
+- **News** - up to ten sneaker headlines from several RSS feeds, filtered so
+  film, TV and music stories never get through.
 - **Subscription gate** - the bot checks that the user is subscribed to a channel
   before unlocking the menu.
 - **Menu-driven UI** - inline keyboards, no commands to memorise beyond `/start`.
-
-An "order sneakers" flow (a link to the partner store) is planned but not
-implemented yet.
+- **Price filters** - a price cap, new or used only, and Kufar listings
+  narrowed to Minsk, with pagination for long result lists.
+- **Search history** - every search is stored in SQLite and can be replayed
+  with one tap; a repeat also shows how the price moved since last time.
+- **Price watches** - follow a query, optionally with a target price; the bot
+  checks every three hours and sends a morning digest.
+- **Typed queries** - `nike air max 42` in the chat turns into a one-tap
+  search, the buttons stay available.
 
 ## Sources
 
 | Store | How it is read |
 |---|---|
-| bunt.by | catalogue pages, then the product page for the price |
+| bunt.by | its public WooCommerce Store API, price and link in one response |
 | sneakers.by | catalogue pages, then the product page for the price |
 | kufar.by | its public JSON search API, prices come with the results |
 
