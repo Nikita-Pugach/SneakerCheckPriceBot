@@ -136,6 +136,28 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" \
   -e DB_PATH=/app/data/bot.db sneaker-bot
 ```
 
+## Keeping it running
+
+`run_bot.ps1` starts the bot and restarts it after a crash, backing off from
+5 seconds up to 5 minutes so a wrong token does not become an infinite loop.
+The bot writes `data/bot.log` (rotated at 5 MB, three files) and the wrapper
+appends every exit to `data/run.log`.
+
+Start at logon by putting a shortcut to the script in the Startup folder:
+
+```powershell
+$startup = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+$shell = New-Object -ComObject WScript.Shell
+$lnk = $shell.CreateShortcut("$startup\SneakerCheckPriceBot.lnk")
+$lnk.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\run_bot.ps1`""
+$lnk.WorkingDirectory = $PWD
+$lnk.Save()
+```
+
+An unhandled exception is reported to `ADMIN_ID` (the channel by default)
+right before the process exits, so a silent death turns into a message.
+
 ## Project layout
 
 ```
