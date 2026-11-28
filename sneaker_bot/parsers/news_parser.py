@@ -19,14 +19,44 @@ load_dotenv()
 # so the whole bot refused to start instead of using sane values.
 LAST_HOURS = int(os.getenv("LAST_HOURS") or 24)
 MAX_PAGES = int(os.getenv("MAX_PAGES") or 3)
-NEWS_URL = os.getenv("NEWS_URL") or "https://hypebeast.com/feed"
+NEWS_URL = os.getenv("NEWS_URL") or "https://sneakerbardetroit.com/feed/"
 
-# sneakernews.com/feed answers 403 to non-browser clients, so it cannot be the
-# only source. These are tried in order until one answers with something.
+# sneakernews.com/feed answers 403 to non-browser clients and kicksonfire has
+# gone quiet, so the fallbacks are general streetwear feeds. They are filtered
+# by keywords below, otherwise film and TV news leaks into a sneaker bot.
 FALLBACK_FEEDS = [
-    "https://www.highsnobiety.com/feed/",
     "https://hypebeast.com/feed",
+    "https://www.highsnobiety.com/feed/",
 ]
+
+# A story is sneaker news when a tag or the title mentions footwear.
+SNEAKER_KEYWORDS = (
+    "sneaker",
+    "shoe",
+    "boot",
+    "trainer",
+    "footwear",
+    "jordan",
+    "nike",
+    "adidas",
+    "yeezy",
+    "dunk",
+    "air max",
+    "air force",
+    "new balance",
+    "asics",
+    "puma",
+    "reebok",
+    "converse",
+    "vans",
+    "salomon",
+    "hoka",
+    "mizuno",
+    "saucony",
+    "timberland",
+    "ugg",
+    "crocs",
+)
 
 HEADERS = {
     "User-Agent": os.getenv(
@@ -55,6 +85,20 @@ def feeds() -> list[str]:
 def _timestamp(entry) -> int | None:
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
     return timegm(parsed) if parsed else None
+
+
+def is_sneaker_entry(entry) -> bool:
+    """True when the story is about footwear, not films, music or fashion only.
+
+    Only the tags and the headline count: the summary in these feeds is HTML
+    that often carries a "related stories" block, which made a smartphone
+    market report look like sneaker news.
+    """
+    tags = " ".join(str(tag.get("term", "")) for tag in entry.get("tags", []) or [])
+    title = str(entry.get("title", ""))
+
+    haystack = f"{tags} {title}".lower()
+    return any(keyword in haystack for keyword in SNEAKER_KEYWORDS)
 
 
 async def fetch_rss_page(session: aiohttp.ClientSession, page: int, base_url: str) -> list:
@@ -112,16 +156,21 @@ async def fetch_news(limit: int = RECENT_LIMIT) -> tuple[List, bool]:
             if not entries:
                 continue
 
+            sneakers = [entry for entry in entries if is_sneaker_entry(entry)]
+            if not sneakers:
+                logger.info("no sneaker stories on %s, trying the next feed", base_url)
+                continue
+
             recent = [
                 entry
-                for entry in entries
+                for entry in sneakers
                 if (_timestamp(entry) or 0) >= cutoff
             ]
             if recent:
                 return recent[:limit], True
 
             logger.info("news feed %s has nothing in the last %s h", base_url, LAST_HOURS)
-            return entries[:limit], False
+            return sneakers[:limit], False
 
     logger.warning("no news feed answered")
     return [], False
