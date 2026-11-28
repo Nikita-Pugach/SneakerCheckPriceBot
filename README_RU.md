@@ -137,32 +137,42 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" \
 Запускайте либо контейнер, либо локального бота — но не оба сразу: Telegram
 держит только один long polling, второй процесс падает с `409 Conflict`.
 
-## Автозапуск и падения
+## Запуск и остановка
 
-`autostart.ps1` запускает бота при входе в систему, **но только когда ноутбук
-подключён к сети**: от батареи он пишет в лог `skip: on battery` и выходит,
-поэтому день на учёбе без зарядки ничего не тратит. Если движок Docker не
-запущен, скрипт открывает Docker Desktop, ждёт его и делает
-`docker compose up -d`. Всё пишется в `data/autostart.log`.
+Бот запускается вручную, намеренно: он не должен сам решать, когда будить
+Docker на ноутбуке.
 
-Ярлык в автозагрузку:
+`bot_menu.cmd` - маленькое меню из четырёх пунктов:
+
+```
+1. запустить - открыть Docker Desktop при необходимости, дождаться движка,
+               выполнить docker compose up -d
+2. остановить - docker compose down
+3. логи      - последние 20 строк лога контейнера
+0. выход
+```
+
+Ярлык на рабочий стол:
 
 ```powershell
-$startup = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+$desktop = [Environment]::GetFolderPath('Desktop')
 $shell = New-Object -ComObject WScript.Shell
-$lnk = $shell.CreateShortcut("$startup\SneakerCheckPriceBot.lnk")
-$lnk.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\autostart.ps1`""
+$lnk = $shell.CreateShortcut("$desktop\Бот.lnk")
+$lnk.TargetPath = "$env:SystemRoot\System32\cmd.exe"
+$lnk.Arguments = '/c ""' + $PWD + '\bot_menu.cmd""'
 $lnk.WorkingDirectory = $PWD
 $lnk.Save()
 ```
+
+Открыть Docker Desktop вручную - то же самое: у контейнера
+`restart: unless-stopped`, он поднимется вместе с движком.
 
 Для машины без Docker есть `run_bot.ps1`: он запускает бота локально и
 перезапускает после падения, увеличивая паузу с 5 секунд до 5 минут. Бот
 пишет `data/bot.log` (ротация на 5 МБ, три файла), обёртка дописывает каждый
 выход в `data/run.log`.
 
-Необработанное исключение уходит в `ADMIN_ID` (по умолчанию — канал) прямо
+Необработанное исключение уходит в `ADMIN_ID` (по умолчанию - канал) прямо
 перед завершением процесса, так что тихая смерть превращается в сообщение.
 
 ## Структура проекта

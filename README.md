@@ -141,23 +141,32 @@ single long poller, and the second one dies with `409 Conflict`.
 
 ## Keeping it running
 
-`autostart.ps1` starts the bot at logon **but only when the laptop is plugged
-in**: on battery it logs `skip: on battery` and exits, so a day away from a
-charger costs nothing. It starts Docker Desktop if the engine is down, waits
-for it, then runs `docker compose up -d`. Actions are logged to
-`data/autostart.log`.
+The bot is started by hand, on purpose: it should never decide on its own to
+wake Docker on a laptop.
 
-Install the shortcut:
+`bot_menu.cmd` is a small menu with four actions:
+
+```
+1. start   - open Docker Desktop if needed, wait for the engine, compose up -d
+2. stop    - docker compose down
+3. logs    - last 20 lines of the container log
+0. exit
+```
+
+Put a shortcut to it on the Desktop:
 
 ```powershell
-$startup = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+$desktop = [Environment]::GetFolderPath('Desktop')
 $shell = New-Object -ComObject WScript.Shell
-$lnk = $shell.CreateShortcut("$startup\SneakerCheckPriceBot.lnk")
-$lnk.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\autostart.ps1`""
+$lnk = $shell.CreateShortcut("$desktop\Bot.lnk")
+$lnk.TargetPath = "$env:SystemRoot\System32\cmd.exe"
+$lnk.Arguments = '/c ""' + $PWD + '\bot_menu.cmd""'
 $lnk.WorkingDirectory = $PWD
 $lnk.Save()
 ```
+
+Opening Docker Desktop by hand does the same job: the container has
+`restart: unless-stopped` and comes back with the engine.
 
 For a machine without Docker, `run_bot.ps1` runs the bot natively and restarts
 it after a crash, backing off from 5 seconds up to 5 minutes. The bot writes
