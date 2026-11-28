@@ -9,6 +9,7 @@ from .filters import router as filters_router
 from .history_button import router as history_router
 from .help_command import router as help_router
 from .stats_command import router as stats_router
+from .subscriptions_button import router as subscriptions_router
 from .text_query import router as text_query_router
 from .other_text import router as other_router
 
@@ -24,5 +25,6 @@ router.include_router(filters_router)
 router.include_router(history_router)
 router.include_router(help_router)
 router.include_router(stats_router)
+router.include_router(subscriptions_router)
 router.include_router(text_query_router)
 router.include_router(other_router)

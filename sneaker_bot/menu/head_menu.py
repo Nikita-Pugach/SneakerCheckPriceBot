@@ -22,5 +22,11 @@ head_menu = InlineKeyboardMarkup(
                 callback_data="help_button"
             )
         ],
+        [
+            InlineKeyboardButton(
+                text="🔔Мои подписки🔔",
+                callback_data="subs:list"
+            )
+        ],
     ]
 )

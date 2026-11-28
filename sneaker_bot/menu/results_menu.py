@@ -71,6 +71,7 @@ def results_menu(
         )
     rows.append(
         [
+            InlineKeyboardButton(text="🔔 Следить", callback_data="sub:add"),
             InlineKeyboardButton(text="🕓 История", callback_data="history_button"),
             InlineKeyboardButton(text="🏠 В меню", callback_data="back_main"),
         ]
