@@ -67,7 +67,7 @@ HEADERS = {
 }
 
 REQUEST_TIMEOUT = 10
-RECENT_LIMIT = 5
+RECENT_LIMIT = 10
 
 
 def feeds() -> list[str]:
