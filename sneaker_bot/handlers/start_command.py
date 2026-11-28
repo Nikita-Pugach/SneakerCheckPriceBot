@@ -1,9 +1,12 @@
+import logging
+
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
 from sneaker_bot.menu.sub_menu import sub_menu
+from sneaker_bot.services import history
 from sneaker_bot.services.send_head_menu import send_head_menu
 from sneaker_bot.services.send_messages import record_and_send, send_prompt
 from sneaker_bot.services.messages import purge
@@ -12,6 +15,7 @@ from sneaker_bot.sub_checker import checker_sub
 from sneaker_bot.tasks import tasks
 
 router = Router()
+logger = logging.getLogger(__name__)
 
 
 
@@ -19,6 +23,16 @@ router = Router()
 async def start_command(message: Message, state: FSMContext):
     user_id = message.from_user.id
     chat_id = message.chat.id
+
+    # Reach: how many people opened the bot at all, not only those who searched.
+    try:
+        history.touch_user(
+            user_id,
+            username=message.from_user.username or "",
+            first_name=message.from_user.first_name or "",
+        )
+    except Exception as exc:
+        logger.warning("could not record the visit: %s", exc)
 
     # отменяем задачу, если была
     if task := tasks.pop(user_id, None):

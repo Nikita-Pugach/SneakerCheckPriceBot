@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sneaker_bot.services.price_format import format_amount
 
@@ -23,6 +23,14 @@ CREATE TABLE IF NOT EXISTS searches (
     created_at TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_searches_user ON searches(user_id, id DESC);
+CREATE TABLE IF NOT EXISTS users (
+    user_id    INTEGER PRIMARY KEY,
+    username   TEXT NOT NULL DEFAULT '',
+    first_name TEXT NOT NULL DEFAULT '',
+    first_seen TEXT NOT NULL,
+    last_seen  TEXT NOT NULL,
+    starts     INTEGER NOT NULL DEFAULT 0
+);
 """
 
 
@@ -123,3 +131,68 @@ def label(entry: dict) -> str:
     if not found:
         parts.append("ничего не найдено")
     return " · ".join(parts)
+
+
+def touch_user(
+    user_id: int,
+    username: str = "",
+    first_name: str = "",
+    path: str | None = None,
+) -> None:
+    """Remember that this person opened the bot; called on every /start."""
+    moment = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _connect(path) as connection:
+        connection.execute(
+            "INSERT INTO users (user_id, username, first_name, first_seen, last_seen, starts)"
+            " VALUES (?, ?, ?, ?, ?, 1)"
+            " ON CONFLICT(user_id) DO UPDATE SET"
+            "   username = excluded.username,"
+            "   first_name = excluded.first_name,"
+            "   last_seen = excluded.last_seen,"
+            "   starts = users.starts + 1",
+            (user_id, username or "", first_name or "", moment, moment),
+        )
+
+
+def _start_of_day_utc() -> str:
+    now = datetime.now().astimezone()
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def stats(path: str | None = None) -> dict:
+    """Numbers for /stats: reach, activity and what people search for."""
+    day_start = _start_of_day_utc()
+    week_start = (
+        datetime.now(timezone.utc) - timedelta(days=7)
+    ).isoformat(timespec="seconds")
+
+    with _connect(path) as connection:
+        def scalar(sql: str, *args) -> int:
+            row = connection.execute(sql, args).fetchone()
+            return int(row[0]) if row and row[0] is not None else 0
+
+        return {
+            "users_total": scalar("SELECT COUNT(*) FROM users"),
+            "users_today": scalar(
+                "SELECT COUNT(*) FROM users WHERE first_seen >= ?", day_start
+            ),
+            "users_week": scalar(
+                "SELECT COUNT(*) FROM users WHERE first_seen >= ?", week_start
+            ),
+            "starts_total": scalar("SELECT COALESCE(SUM(starts), 0) FROM users"),
+            "users_with_searches": scalar(
+                "SELECT COUNT(DISTINCT user_id) FROM searches"
+            ),
+            "searches_total": scalar("SELECT COUNT(*) FROM searches"),
+            "searches_today": scalar(
+                "SELECT COUNT(*) FROM searches WHERE created_at >= ?", day_start
+            ),
+            "top_queries": [
+                (row["query"], row["n"])
+                for row in connection.execute(
+                    "SELECT query, COUNT(*) AS n FROM searches"
+                    " GROUP BY query ORDER BY n DESC, query LIMIT 5"
+                ).fetchall()
+            ],
+        }
