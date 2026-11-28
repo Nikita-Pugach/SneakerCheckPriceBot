@@ -57,8 +57,8 @@ echo Docker не поднялся за три минуты. Откройте Doc
 goto done
 
 :engine_ready
-echo Поднимаю контейнер.
-docker compose up -d
+echo Собираю образ и поднимаю контейнер.
+docker compose up -d --build
 echo.
 docker compose ps
 goto done
