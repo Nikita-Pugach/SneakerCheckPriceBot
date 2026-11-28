@@ -139,22 +139,28 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" \
 
 ## Автозапуск и падения
 
-`run_bot.ps1` запускает бота и перезапускает его после падения, увеличивая
-паузу с 5 секунд до 5 минут — чтобы неверный токен не превратился в
-бесконечный цикл. Бот пишет `data/bot.log` (ротация на 5 МБ, три файла),
-обёртка дописывает каждый выход в `data/run.log`.
+`autostart.ps1` запускает бота при входе в систему, **но только когда ноутбук
+подключён к сети**: от батареи он пишет в лог `skip: on battery` и выходит,
+поэтому день на учёбе без зарядки ничего не тратит. Если движок Docker не
+запущен, скрипт открывает Docker Desktop, ждёт его и делает
+`docker compose up -d`. Всё пишется в `data/autostart.log`.
 
-Автозапуск при входе в систему — ярлык на скрипт в папке «Автозагрузка»:
+Ярлык в автозагрузку:
 
 ```powershell
 $startup = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut("$startup\SneakerCheckPriceBot.lnk")
 $lnk.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\run_bot.ps1`""
+$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\autostart.ps1`""
 $lnk.WorkingDirectory = $PWD
 $lnk.Save()
 ```
+
+Для машины без Docker есть `run_bot.ps1`: он запускает бота локально и
+перезапускает после падения, увеличивая паузу с 5 секунд до 5 минут. Бот
+пишет `data/bot.log` (ротация на 5 МБ, три файла), обёртка дописывает каждый
+выход в `data/run.log`.
 
 Необработанное исключение уходит в `ADMIN_ID` (по умолчанию — канал) прямо
 перед завершением процесса, так что тихая смерть превращается в сообщение.

@@ -141,22 +141,28 @@ single long poller, and the second one dies with `409 Conflict`.
 
 ## Keeping it running
 
-`run_bot.ps1` starts the bot and restarts it after a crash, backing off from
-5 seconds up to 5 minutes so a wrong token does not become an infinite loop.
-The bot writes `data/bot.log` (rotated at 5 MB, three files) and the wrapper
-appends every exit to `data/run.log`.
+`autostart.ps1` starts the bot at logon **but only when the laptop is plugged
+in**: on battery it logs `skip: on battery` and exits, so a day away from a
+charger costs nothing. It starts Docker Desktop if the engine is down, waits
+for it, then runs `docker compose up -d`. Actions are logged to
+`data/autostart.log`.
 
-Start at logon by putting a shortcut to the script in the Startup folder:
+Install the shortcut:
 
 ```powershell
 $startup = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut("$startup\SneakerCheckPriceBot.lnk")
 $lnk.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\run_bot.ps1`""
+$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PWD\autostart.ps1`""
 $lnk.WorkingDirectory = $PWD
 $lnk.Save()
 ```
+
+For a machine without Docker, `run_bot.ps1` runs the bot natively and restarts
+it after a crash, backing off from 5 seconds up to 5 minutes. The bot writes
+`data/bot.log` (rotated at 5 MB, three files) and the wrapper appends every
+exit to `data/run.log`.
 
 An unhandled exception is reported to `ADMIN_ID` (the channel by default)
 right before the process exits, so a silent death turns into a message.
