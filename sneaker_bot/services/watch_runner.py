@@ -15,7 +15,7 @@ from sneaker_bot.services.price_search import _kufar_offers, _shop_offers
 
 logger = logging.getLogger(__name__)
 
-CHECK_INTERVAL = 30 * 60
+CHECK_INTERVAL = 60 * 60
 JITTER = 5 * 60
 NOTIFY_COOLDOWN = 6 * 3600
 QUIET_FROM_HOUR = 23
@@ -135,7 +135,7 @@ async def run_checks(bot: Bot) -> int:
 
 
 async def loop(bot: Bot) -> None:
-    """Run forever: check, sleep 30 minutes plus jitter."""
+    """Run forever: check, sleep an hour plus jitter."""
     await asyncio.sleep(60)
     while True:
         try:
