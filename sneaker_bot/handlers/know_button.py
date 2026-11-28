@@ -20,7 +20,7 @@ from sneaker_bot.services import cooldown
 from sneaker_bot.services.price_search import process_price_search
 from sneaker_bot.services.search_query import build_query
 from sneaker_bot.services.send_messages import send_prompt
-from sneaker_bot.services.utils import delete_last_prompt_on_reply
+from sneaker_bot.services.utils import delete_last_prompt_on_reply, replace_prompt
 from sneaker_bot.sub_checker import is_sub
 from sneaker_bot.tasks import tasks
 
@@ -59,10 +59,9 @@ async def _ack(query: CallbackQuery) -> None:
 
 
 async def _ask_model(ctx, state: FSMContext, brand: str) -> None:
-    await delete_last_prompt_on_reply(state, ctx.bot, _chat_id(ctx))
     await state.update_data(brand=brand.strip().lower())
     await state.set_state(KnowPriceSG.waiting_for_model)
-    await send_prompt(
+    await replace_prompt(
         ctx,
         state,
         text=(
@@ -74,9 +73,8 @@ async def _ask_model(ctx, state: FSMContext, brand: str) -> None:
 
 
 async def _ask_size(ctx, state: FSMContext) -> None:
-    await delete_last_prompt_on_reply(state, ctx.bot, _chat_id(ctx))
     await state.set_state(KnowPriceSG.waiting_for_size)
-    await send_prompt(
+    await replace_prompt(
         ctx,
         state,
         text="Выберите размер кнопками или напишите его. «Не важно» - без размера.",

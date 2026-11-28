@@ -15,7 +15,7 @@ from aiogram.types import (
 
 from sneaker_bot.handlers.know_button import launch_search
 from sneaker_bot.services import cooldown
-from sneaker_bot.services.utils import delete_last_prompt_on_reply
+from sneaker_bot.services.utils import delete_last_prompt_on_reply, replace_prompt
 from sneaker_bot.services.send_messages import send_prompt
 from sneaker_bot.services.text_query import clean_query
 from sneaker_bot.sub_checker import is_sub
@@ -49,8 +49,7 @@ async def suggest_search(message: Message, state: FSMContext) -> None:
 
     await state.update_data(pending_query=query)
     # A second typed query replaces the first suggestion instead of stacking.
-    await delete_last_prompt_on_reply(state, message.bot, message.chat.id)
-    await send_prompt(
+    await replace_prompt(
         message,
         state,
         text=f"🔍 Искать «{escape(query)}»?",

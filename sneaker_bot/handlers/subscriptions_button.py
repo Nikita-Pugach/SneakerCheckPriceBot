@@ -18,7 +18,7 @@ from sneaker_bot.services import subscriptions
 from sneaker_bot.services.offers import Offer, value_of
 from sneaker_bot.services.price_format import parse_price
 from sneaker_bot.services.send_messages import record_and_send, send_prompt
-from sneaker_bot.services.utils import delete_last_prompt_on_reply
+from sneaker_bot.services.utils import delete_last_prompt_on_reply, replace_prompt
 from sneaker_bot.sub_checker import is_sub
 
 router = Router()
@@ -224,8 +224,7 @@ async def target_text(message: Message, state: FSMContext) -> None:
         pass
 
     if value is None:
-        await delete_last_prompt_on_reply(state, message.bot, message.chat.id)
-        await send_prompt(
+        await replace_prompt(
             message,
             state,
             text="Не понял цену. Напишите число, например 300.",
