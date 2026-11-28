@@ -1,7 +1,5 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-REPO_URL = "https://github.com/Nikita-Pugach/SneakerCheckPriceBot"
-
 head_menu = InlineKeyboardMarkup(
     inline_keyboard=[
         [

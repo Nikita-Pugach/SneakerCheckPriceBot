@@ -1,7 +1,7 @@
-"""The main menu: no placeholders, no stale personal links."""
+"""The main menu: no placeholders, no links out of Telegram."""
 
 from sneaker_bot.handlers.help_command import HELP_TEXT
-from sneaker_bot.menu.head_menu import REPO_URL, head_menu
+from sneaker_bot.menu.head_menu import head_menu
 
 
 def callbacks() -> list[str]:
@@ -34,10 +34,13 @@ def test_the_order_placeholder_is_gone():
     assert "order_button" not in callbacks()
 
 
-def test_help_text_points_to_the_repository():
-    # The menu button opens the in-bot help now, so the link lives in its text.
-    assert REPO_URL in HELP_TEXT
-    assert "SkForbes" not in HELP_TEXT
+def test_menu_does_not_send_users_out_of_telegram():
+    assert urls() == []
+
+
+def test_help_text_has_no_external_links():
+    assert "http://" not in HELP_TEXT
+    assert "https://" not in HELP_TEXT
 
 
 def test_every_row_has_at_most_two_buttons():

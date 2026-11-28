@@ -1,4 +1,5 @@
 import asyncio
+from html import escape
 
 from aiogram import Router
 
@@ -48,7 +49,8 @@ async def news_nav(query: CallbackQuery, callback_data: RssCb, state: FSMContext
     entry = entries[idx]
     kb = make_nav_kb(idx, len(entries) - 1)
     await query.message.edit_text(
-        f"<b>{entry.title}</b>\n{entry.link}",
+        f"<b>{escape(entry.title)}</b>\n"
+        f'<a href="{escape(entry.link, quote=True)}">Читать</a>',
         reply_markup=kb
     )
 
