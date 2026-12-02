@@ -96,12 +96,23 @@ async def _start_search(ctx, state: FSMContext, user_id: int) -> None:
         )
         return
 
-    await delete_last_prompt_on_reply(state, ctx.bot, _chat_id(ctx))
+    # The prompt is removed by the search itself, after the loading message is
+    # on screen: deleting it here left the chat empty for a moment, and Telegram
+    # painted its "start the bot" placeholder over the gap.
+    prompts = data.get("prompt_refs", [])
+    stale_prompt = prompts[-1] if prompts else None
+
     await state.clear()
-    launch_search(ctx, state, user_id, query)
+    launch_search(ctx, state, user_id, query, stale_prompt=stale_prompt)
 
 
-def launch_search(ctx, state: FSMContext, user_id: int, query: str) -> None:
+def launch_search(
+    ctx,
+    state: FSMContext,
+    user_id: int,
+    query: str,
+    stale_prompt: dict | None = None,
+) -> None:
     """Cancel the previous search and start a new one.
 
     The cooldown is marked here, so every entry point (guided search, history
@@ -117,7 +128,10 @@ def launch_search(ctx, state: FSMContext, user_id: int, query: str) -> None:
         # which used to leave the user staring at the "searching" message.
         try:
             await asyncio.wait_for(
-                process_price_search(user_id, ctx, state, query), timeout=SEARCH_TIMEOUT
+                process_price_search(
+                    user_id, ctx, state, query, stale_prompt=stale_prompt
+                ),
+                timeout=SEARCH_TIMEOUT,
             )
         except asyncio.TimeoutError:
             logger.warning("price search timed out for user %s", user_id)

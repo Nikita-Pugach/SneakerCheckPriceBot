@@ -233,11 +233,25 @@ async def process_price_search(
     query_ctx: Union[Message, CallbackQuery],
     state: FSMContext,
     query: str,
+    stale_prompt: dict | None = None,
 ) -> None:
     """Search every shop for `query`, send a sticker and a result message."""
     logger.info("price search started for user %s, query=%r", user_id, query)
     loading = None
     early_message = None
+
+    async def drop_prompt() -> None:
+        """Remove the step prompt only once something else is on screen."""
+        if not stale_prompt:
+            return
+        try:
+            await query_ctx.bot.delete_message(
+                chat_id=stale_prompt.get("chat_id"),
+                message_id=stale_prompt.get("message_id"),
+            )
+        except Exception:
+            pass
+
     try:
         cached = cache.get(query)
         if cached is None:
@@ -249,6 +263,7 @@ async def process_price_search(
                     "Проверяем bunt.by, sneakers.by и kufar.by."
                 ),
             )
+            await drop_prompt()
 
             kufar = await _kufar_offers(query)
             priced_kufar = [offer for offer in kufar if value_of(offer) is not None]
@@ -265,6 +280,7 @@ async def process_price_search(
             cache.put(query, [offer.to_dict() for offer in offers])
         else:
             offers = [Offer.from_dict(item) for item in cached]
+            await drop_prompt()
             logger.info("cache hit for user %s, query=%r", user_id, query)
 
         prices = [value for value in (value_of(offer) for offer in offers) if value is not None]
