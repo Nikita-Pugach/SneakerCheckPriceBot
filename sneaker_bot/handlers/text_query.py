@@ -39,22 +39,23 @@ def ask_keyboard() -> InlineKeyboardMarkup:
 async def suggest_search(message: Message, state: FSMContext) -> None:
     """Offer to search for what the user typed instead of silently deleting it."""
     query = clean_query(message.text)
+
+    if query is not None:
+        await state.update_data(pending_query=query)
+        # Send the suggestion first: deleting the user's message first left a
+        # brand-new chat empty for a moment, and Telegram showed its start
+        # button. A second typed query replaces the previous suggestion.
+        await replace_prompt(
+            message,
+            state,
+            text=f"🔍 Искать «{escape(query)}»?",
+            reply_markup=ask_keyboard(),
+        )
+
     try:
         await message.delete()
     except TelegramBadRequest:
         pass
-
-    if query is None:
-        return
-
-    await state.update_data(pending_query=query)
-    # A second typed query replaces the first suggestion instead of stacking.
-    await replace_prompt(
-        message,
-        state,
-        text=f"🔍 Искать «{escape(query)}»?",
-        reply_markup=ask_keyboard(),
-    )
 
 
 @router.callback_query(F.data == "ask:go")
