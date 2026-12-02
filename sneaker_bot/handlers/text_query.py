@@ -72,9 +72,10 @@ async def run_typed_query(query: CallbackQuery, state: FSMContext) -> None:
         return
 
     await query.answer()
-    await delete_last_prompt_on_reply(state, query.bot, query.message.chat.id)
+    prompts = data.get("prompt_refs", [])
+    stale = prompts[-1] if prompts else None
     await state.update_data(pending_query=None)
-    launch_search(query, state, query.from_user.id, text)
+    launch_search(query, state, query.from_user.id, text, stale_prompt=stale)
 
 
 @router.callback_query(F.data == "ask:menu")
@@ -82,14 +83,13 @@ async def run_typed_query(query: CallbackQuery, state: FSMContext) -> None:
 async def choose_buttons(query: CallbackQuery, state: FSMContext) -> None:
     await query.answer()
     await state.update_data(pending_query=None)
-    await delete_last_prompt_on_reply(state, query.bot, query.message.chat.id)
 
     # Reuse the guided flow: it sets the state and sends the brand keyboard.
     from sneaker_bot.menu.search_menu import brands_keyboard
     from sneaker_bot.handlers.know_button import KnowPriceSG
 
     await state.set_state(KnowPriceSG.waiting_for_brand)
-    await send_prompt(
+    await replace_prompt(
         query,
         state,
         text="Выберите бренд кнопками ниже или напишите свой:",

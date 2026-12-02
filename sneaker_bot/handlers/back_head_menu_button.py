@@ -20,7 +20,10 @@ async def back_head_menu_button(query: CallbackQuery, state):
         pass
 
     try:
-        await purge(state, query.bot)
+        # Keep the menu the user tapped until the new one is sent: an empty
+        # chat in between makes Telegram show its start button.
+        keep = (query.message.chat.id, query.message.message_id)
+        await purge(state, query.bot, keep=keep)
     except Exception as exc:
         logger.warning("purge failed: %s", exc)
 

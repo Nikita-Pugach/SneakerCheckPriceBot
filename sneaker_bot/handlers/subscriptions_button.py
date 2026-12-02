@@ -159,11 +159,11 @@ async def _create(
         parts.append(results["city"])
     parts.append("Проверяю каждые 3 часа.")
 
-    await delete_last_prompt_on_reply(state, _bot(ctx), _chat_id(ctx))
     await state.update_data(results=results, pending_target=None)
     if isinstance(ctx, CallbackQuery):
         await ctx.answer("Подписка добавлена")
     await record_and_send(ctx, state, text=" · ".join(parts), reply_markup=back_menu)
+    await delete_last_prompt_on_reply(state, _bot(ctx), _chat_id(ctx))
 
 
 @router.callback_query(F.data == "sub:add")
@@ -209,9 +209,9 @@ async def target_minus10(query: CallbackQuery, state: FSMContext) -> None:
 @is_sub
 async def target_cancel(query: CallbackQuery, state: FSMContext) -> None:
     await query.answer("Отменено")
-    await delete_last_prompt_on_reply(state, query.bot, query.message.chat.id)
     await state.set_state(None)
     await record_and_send(query, state, text="Хорошо, не слежу.", reply_markup=back_menu)
+    await delete_last_prompt_on_reply(state, query.bot, query.message.chat.id)
 
 
 @router.message(SubSG.waiting_for_target)

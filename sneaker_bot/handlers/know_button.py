@@ -201,8 +201,7 @@ async def model_button(query: CallbackQuery, state: FSMContext):
     value = query.data.split(":", 1)[1]
 
     if value == CUSTOM_MODEL_VALUE:
-        await delete_last_prompt_on_reply(state, query.bot, _chat_id(query))
-        await send_prompt(
+        await replace_prompt(
             query, state, text="Напишите модель кроссовок:", reply_markup=back_menu
         )
         return
