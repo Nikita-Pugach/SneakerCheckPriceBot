@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import random
 from html import escape
 from typing import Union
 
@@ -17,20 +16,17 @@ from sneaker_bot.menu.results_menu import PAGE_SIZE, results_menu
 from sneaker_bot.parsers.bunt_api import search as bunt_search
 from sneaker_bot.parsers.kufar_parser import search as kufar_search
 from sneaker_bot.parsers.price_parser import (
-    FAIL_STICKERS,
     HEADERS,
     MAX_PAGES_SNEAK,
     PAGE_DELAY,
     PER_CAT,
     PRICE_CONCURRENCY,
     SNEAKERS,
-    SUCCESS_STICKERS,
     extract_price,
     fetch_html,
     find_title_and_link,
 )
 from sneaker_bot.services import cache, history
-from sneaker_bot.services.messages import track
 from sneaker_bot.services.offers import CONDITION_NEW, Offer, apply_filters, render, value_of
 from sneaker_bot.services.products import is_footwear, is_new
 from sneaker_bot.services.search_query import matches_title, title_tokens
@@ -235,7 +231,7 @@ async def process_price_search(
     query: str,
     stale_prompt: dict | None = None,
 ) -> None:
-    """Search every shop for `query`, send a sticker and a result message."""
+    """Search every shop for `query` and present the result message."""
     logger.info("price search started for user %s, query=%r", user_id, query)
     loading = None
     early_message = None
@@ -299,15 +295,12 @@ async def process_price_search(
             cached is not None,
         )
 
-        sticker = random.choice(FAIL_STICKERS if not prices else SUCCESS_STICKERS)
-        sticker_message = await query_ctx.bot.send_sticker(
-            chat_id=query_ctx.from_user.id, sticker=sticker
-        )
-        await track(state, sticker_message)
-
         if not prices:
             await record_and_send(
-                query_ctx, state, text="Ничего не найдено 😔", reply_markup=know_menu
+                query_ctx,
+                state,
+                text="😔 Ничего не найдено. Попробуйте изменить запрос или снять фильтры.",
+                reply_markup=know_menu,
             )
             return
 

@@ -29,13 +29,6 @@ SNEAKERS = {
 }
 MAX_PAGES_SNEAK = int(os.getenv("MAX_PAGES_SNEAK", 1))
 
-SUCCESS_STICKERS = [
-    "CAACAgIAAxkBAAEQAAE2aT7hurip0DwMapzkZIF1TGG5hqUAAqIBAAIWQmsKoXd3Y5pOgyE2BA",
-]
-FAIL_STICKERS = [
-    "CAACAgIAAxkBAAEQAAE6aT7ixzphsIWAPUf6O9gnwMdsOdIAArEBAAIWQmsK_Er0l4LrkDE2BA",
-]
-
 
 def normalize_price(text: str) -> str:
     """Reduce any price string to "amount [currency]", or "—" when there is none."""

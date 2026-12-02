@@ -103,7 +103,7 @@ def _summary(prices: list[float]) -> str | None:
         return None
     count = len(prices)
     return (
-        f"💰 <b>Минимум: {format_amount(min(prices))}</b>"
+        f"✅ <b>Минимум: {format_amount(min(prices))}</b>"
         f" · среднее {format_amount(sum(prices) / count)}"
         f" · {count} {plural(count, 'предложение', 'предложения', 'предложений')}"
     )
