@@ -133,12 +133,14 @@ CI запускает все три на каждый пуш.
 |---|---|
 | `SECRET_TOKEN_BOT` | Токен Telegram-бота |
 | `ID_CHANNEL` | Канал для проверки подписки |
+| `ADMIN_ID` | Необязательно; куда уходят алерты о падении и источниках, по умолчанию `ID_CHANNEL` |
 | `NEWS_URL` | RSS-лента для новостей |
 | `LAST_HOURS` | За сколько часов собирать новости |
-| `MAX_PAGES`, `MAX_PAGES_BUNT`, `MAX_PAGES_SNEAK`, `PER_CAT` | Глубина обхода парсеров |
+| `MAX_PAGES`, `MAX_PAGES_SNEAK`, `PER_CAT` | Глубина обхода парсеров |
 | `USER_AGENT` | User-Agent для HTTP-запросов |
 | `SNEAKERS_WOMEN_URL`, `SNEAKERS_MEN_URL` | Каталоги магазина |
-| `BASE_URL`, `CATALOG_MEN_PATH`, `CATALOG_WOMEN_PATH` | Каталоги второго магазина |
+| `DB_PATH` | Необязательно; путь к SQLite, по умолчанию `data/bot.db` (в Docker `/app/data/bot.db`) |
+| `LOG_PATH` | Необязательно; путь к логу, по умолчанию `data/bot.log` |
 
 Секретов в репозитории нет: `.env` игнорируется, в `.env.template` только
 заглушки.

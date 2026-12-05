@@ -135,12 +135,14 @@ Everything comes from `.env` (see [`.env.template`](./.env.template)):
 |---|---|
 | `SECRET_TOKEN_BOT` | Telegram bot token |
 | `ID_CHANNEL` | Channel used for the subscription check |
+| `ADMIN_ID` | Optional; where crash and health alerts go, defaults to `ID_CHANNEL` |
 | `NEWS_URL` | RSS feed for the news section |
 | `LAST_HOURS` | How far back to look for news |
-| `MAX_PAGES`, `MAX_PAGES_BUNT`, `MAX_PAGES_SNEAK`, `PER_CAT` | How deep the parsers go |
+| `MAX_PAGES`, `MAX_PAGES_SNEAK`, `PER_CAT` | How deep the parsers go |
 | `USER_AGENT` | User-Agent header for HTTP requests |
 | `SNEAKERS_WOMEN_URL`, `SNEAKERS_MEN_URL` | Store catalogue URLs |
-| `BASE_URL`, `CATALOG_MEN_PATH`, `CATALOG_WOMEN_PATH` | Second store's catalogue |
+| `DB_PATH` | Optional; SQLite path, defaults to `data/bot.db` (Docker: `/app/data/bot.db`) |
+| `LOG_PATH` | Optional; log path, defaults to `data/bot.log` |
 
 Nothing secret is committed: `.env` is ignored, `.env.template` holds placeholders.
 
