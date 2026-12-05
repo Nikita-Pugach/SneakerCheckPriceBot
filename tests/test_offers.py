@@ -115,7 +115,22 @@ def test_offers_survive_a_round_trip_through_a_dict():
 def test_limit_footer_reports_how_much_is_hidden():
     offers = [make(title=f"item {index}", price=f"{100 + index} BYN") for index in range(10)]
     text = render(offers, limit=6)
-    assert "Показано 6 из 10." in text
+    assert "Показано 1-6 из 10." in text
+
+
+def test_offset_shows_the_next_page_and_continues_numbering():
+    offers = [make(title=f"item {index}", price=f"{100 + index} BYN") for index in range(10)]
+    text = render(offers, limit=6, offset=6)
+    assert "7. item 6" in text
+    assert "Показано 7-10 из 10." in text
+    assert "1. item 0" not in text
+
+
+def test_titles_and_regions_are_escaped():
+    offer = make(title="Nike <Air> & Force", region="Минск & область")
+    text = render([offer])
+    assert "&lt;Air&gt;" in text
+    assert "&amp;" in text
 
 
 def test_summary_counts_all_offers_not_only_the_visible_page():
@@ -173,6 +188,28 @@ def test_city_buttons_mark_the_active_choice():
     ]
     assert "flt:city:minsk" in callbacks
     assert "flt:city:any" in callbacks
+
+
+def test_page_buttons_follow_the_position():
+    def callbacks(**kwargs) -> list[str]:
+        return [
+            button.callback_data
+            for row in results_menu(**kwargs).inline_keyboard
+            for button in row
+            if button.callback_data
+        ]
+
+    first = callbacks(has_more=True)
+    assert "flt:more" in first
+    assert "flt:back" not in first
+
+    middle = callbacks(has_more=True, has_previous=True)
+    assert "flt:more" in middle
+    assert "flt:back" in middle
+
+    last = callbacks(has_previous=True)
+    assert "flt:more" not in last
+    assert "flt:back" in last
 
     texts = [
         button.text

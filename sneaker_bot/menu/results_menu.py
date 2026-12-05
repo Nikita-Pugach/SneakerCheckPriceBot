@@ -21,9 +21,10 @@ def results_menu(
     max_price: float | None = None,
     condition: str | None = None,
     has_more: bool = False,
+    has_previous: bool = False,
     city: str | None = None,
 ) -> InlineKeyboardMarkup:
-    """Price row, condition row, city row, the "more" row, then navigation."""
+    """Price row, condition row, city row, page row, then navigation."""
     price_row = [
         InlineKeyboardButton(
             text=_mark(f"до {cap}", max_price == cap),
@@ -65,10 +66,17 @@ def results_menu(
     ]
 
     rows = [price_row, condition_row, city_row]
-    if has_more:
-        rows.append(
-            [InlineKeyboardButton(text="⬇️ Показать ещё", callback_data="flt:more")]
+    page_buttons = []
+    if has_previous:
+        page_buttons.append(
+            InlineKeyboardButton(text="⬅️ Назад", callback_data="flt:back")
         )
+    if has_more:
+        page_buttons.append(
+            InlineKeyboardButton(text="⬇️ Показать ещё", callback_data="flt:more")
+        )
+    if page_buttons:
+        rows.append(page_buttons)
     rows.append(
         [
             InlineKeyboardButton(text="🔔 Следить", callback_data="sub:add"),

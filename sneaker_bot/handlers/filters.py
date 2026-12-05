@@ -28,7 +28,7 @@ async def _rerender(
     state: FSMContext,
     max_price: float | None,
     condition: str | None,
-    shown: int,
+    offset: int,
     city: str | None,
 ) -> None:
     data = await state.get_data()
@@ -38,19 +38,27 @@ async def _rerender(
     total = len(
         apply_filters(offers, max_price=max_price, condition=condition, city=city)
     )
+    offset = (
+        min(max(0, offset), ((total - 1) // PAGE_SIZE) * PAGE_SIZE)
+        if total
+        else 0
+    )
+
     text = render(
         offers,
         max_price=max_price,
         condition=condition,
         previous_min=results.get("previous_min"),
-        limit=shown,
+        limit=PAGE_SIZE,
         city=city,
         size_note=results.get("size_note", ""),
+        offset=offset,
     )
     keyboard = results_menu(
         max_price=max_price,
         condition=condition,
-        has_more=shown < total,
+        has_more=offset + PAGE_SIZE < total,
+        has_previous=offset > 0,
         city=city,
     )
 
@@ -62,7 +70,7 @@ async def _rerender(
         # Usually "message is not modified" when the same filter is pressed twice.
         logger.debug("could not edit the results message: %s", exc)
 
-    results.update(max_price=max_price, condition=condition, shown=shown, city=city)
+    results.update(max_price=max_price, condition=condition, offset=offset, city=city)
     await state.update_data(results=results)
 
 
@@ -86,7 +94,11 @@ async def filter_results(query: CallbackQuery, state: FSMContext) -> None:
     max_price = results.get("max_price")
     condition = results.get("condition")
     city = results.get("city")
-    shown = results.get("shown") or PAGE_SIZE
+    offset = results.get("offset")
+    if offset is None:
+        # Messages sent before pagination stored the cumulative "shown" count.
+        offset = max(0, (results.get("shown") or PAGE_SIZE) - PAGE_SIZE)
+    offset = int(offset)
 
     if kind == "price":
         try:
@@ -94,20 +106,22 @@ async def filter_results(query: CallbackQuery, state: FSMContext) -> None:
         except ValueError:
             await query.answer()
             return
-        shown = PAGE_SIZE
+        offset = 0
     elif kind == "cond":
         condition = None if value == "any" else value
-        shown = PAGE_SIZE
+        offset = 0
     elif kind == "city":
         city = CITY_MINSK if value == "minsk" else None
-        shown = PAGE_SIZE
+        offset = 0
     elif kind == "reset":
-        max_price, condition, city, shown = None, None, None, PAGE_SIZE
+        max_price, condition, city, offset = None, None, None, 0
     elif kind == "more":
-        shown += PAGE_SIZE
+        offset += PAGE_SIZE
+    elif kind == "back":
+        offset = max(0, offset - PAGE_SIZE)
     else:
         await query.answer()
         return
 
     await query.answer()
-    await _rerender(query, state, max_price, condition, shown, city)
+    await _rerender(query, state, max_price, condition, offset, city)

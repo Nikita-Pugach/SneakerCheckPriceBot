@@ -1,6 +1,7 @@
 """The same model in several shops: find it and show one compact line."""
 
 import re
+from html import escape
 from typing import TYPE_CHECKING
 
 from sneaker_bot.services.price_format import format_amount, parse_price
@@ -98,7 +99,8 @@ def _shop_line(group: list["Offer"]) -> str:
             continue
         seen.add(offer.shop)
         parts.append(
-            f'<a href="{offer.url}">{offer.shop}</a> {format_amount(_value(offer) or 0)}'
+            f'<a href="{escape(offer.url, quote=True)}">{offer.shop}</a>'
+            f" {format_amount(_value(offer) or 0)}"
         )
     return " · ".join(parts)
 
@@ -112,6 +114,6 @@ def render_comparison(offers: list["Offer"], limit: int = 3) -> str:
     lines = ["🔁 <b>Одна модель в разных магазинах</b>"]
     for group in groups[:limit]:
         shortest = min((offer.title for offer in group), key=len)
-        lines.append(f"{display_name(shortest)}\n   {_shop_line(group)}")
+        lines.append(f"{escape(display_name(shortest))}\n   {_shop_line(group)}")
 
     return "\n".join(lines)

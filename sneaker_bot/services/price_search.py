@@ -394,7 +394,7 @@ async def process_price_search(
                 "condition": None,
                 "city": None,
                 "previous_min": previous,
-                "shown": PAGE_SIZE,
+                "offset": 0,
                 "size_note": note,
             }
         )

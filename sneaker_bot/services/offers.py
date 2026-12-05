@@ -1,6 +1,7 @@
 """Offers: one shape for every shop, so filters and rendering stay in one place."""
 
 from dataclasses import asdict, dataclass
+from html import escape
 
 from sneaker_bot.services.duplicates import render_comparison
 from sneaker_bot.services.price_format import format_amount, parse_price, plural
@@ -94,7 +95,7 @@ def _suffix(offer: Offer) -> str:
     if offer.condition == CONDITION_USED:
         parts.append("б/у")
     if offer.region:
-        parts.append(offer.region)
+        parts.append(escape(offer.region))
     return f" · {', '.join(parts)}" if parts else ""
 
 
@@ -126,11 +127,12 @@ def render(
     limit: int | None = None,
     city: str | None = None,
     size_note: str = "",
+    offset: int = 0,
 ) -> str:
     """Build the Telegram message for the offers that pass the filters.
 
-    `limit` shows only the first N offers but keeps the summary for all of them,
-    which is what the "show more" button needs.
+    `offset` and `limit` show one page while the summary still covers every
+    matching offer. Numbering continues across pages, so page two starts at 7.
     """
     filtered = apply_filters(
         offers, max_price=max_price, condition=condition, city=city
@@ -144,7 +146,8 @@ def render(
 
     prices = [value for value in (value_of(o) for o in filtered) if value is not None]
 
-    visible = filtered if limit is None or limit >= len(filtered) else filtered[:limit]
+    start = max(0, offset)
+    visible = filtered[start:] if limit is None else filtered[start : start + limit]
 
     # shop -> category -> offers, keeping the shops in a stable order.
     grouped: dict[str, dict[str, list[Offer]]] = {}
@@ -152,9 +155,15 @@ def render(
         grouped.setdefault(offer.shop, {}).setdefault(offer.category, []).append(offer)
 
     parts: list[str] = []
+    number = start + 1
     for shop, categories in grouped.items():
         shop_prices = [
-            value for value in (value_of(o) for items in categories.values() for o in items)
+            value
+            for value in (
+                value_of(offer)
+                for items in categories.values()
+                for offer in items
+            )
             if value is not None
         ]
         shop_min = f" · от {format_amount(min(shop_prices))}" if shop_prices else ""
@@ -164,12 +173,13 @@ def render(
         for category, items in categories.items():
             if category:
                 parts.append(f"<b>{category}</b>")
-            for idx, offer in enumerate(items, start=1):
+            for offer in items:
                 parts.append(
-                    f"{idx}. {offer.title}{_suffix(offer)}\n"
+                    f"{number}. {escape(offer.title)}{_suffix(offer)}\n"
                     f"   Цена: <code>{offer.price}</code>\n"
-                    f"   <a href=\"{offer.url}\">Ссылка</a>"
+                    f'   <a href="{escape(offer.url, quote=True)}">Ссылка</a>'
                 )
+                number += 1
             parts.append("")
 
     header = _summary(prices)
@@ -184,8 +194,10 @@ def render(
     body = "\n".join(parts).strip()
     message = f"{chr(10).join(top)}\n\n{body}" if top else body
 
-    if len(visible) < len(filtered):
-        message += f"\n\nПоказано {len(visible)} из {len(filtered)}."
+    if visible and (start or len(visible) < len(filtered)):
+        first = start + 1
+        last = start + len(visible)
+        message += f"\n\nПоказано {first}-{last} из {len(filtered)}."
 
     if size_note:
         message = f"{message}\n\n{size_note}"
