@@ -18,11 +18,13 @@ in one sitting.
 
 ## Screenshots
 
-![Main menu](docs/screenshots/menu.png)
-
-| Choosing a brand | Results |
+| Main menu | Choosing a brand |
 |---|---|
-| ![Brand buttons](docs/screenshots/brands.png) | ![Results](docs/screenshots/results.png) |
+| ![Main menu](docs/screenshots/menu.png) | ![Brand buttons](docs/screenshots/brands.png) |
+
+| Choosing a model | Choosing a size |
+|---|---|
+| ![Model buttons](docs/screenshots/model-choice.png) | ![Size buttons](docs/screenshots/sizes.png) |
 
 ## What it does
 

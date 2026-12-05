@@ -18,11 +18,13 @@ Telegram-бот, который ищет и сравнивает цены на �
 
 ## Скриншоты
 
-![Главное меню](docs/screenshots/menu.png)
-
-| Выбор бренда | Результаты |
+| Главное меню | Выбор бренда |
 |---|---|
-| ![Кнопки брендов](docs/screenshots/brands.png) | ![Результаты](docs/screenshots/results.png) |
+| ![Главное меню](docs/screenshots/menu.png) | ![Кнопки брендов](docs/screenshots/brands.png) |
+
+| Выбор модели | Выбор размера |
+|---|---|
+| ![Кнопки моделей](docs/screenshots/model-choice.png) | ![Кнопки размеров](docs/screenshots/sizes.png) |
 
 ## Что умеет
 
