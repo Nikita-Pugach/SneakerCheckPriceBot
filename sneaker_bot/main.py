@@ -7,7 +7,7 @@ import sys
 from aiogram import Bot
 
 from sneaker_bot.services.errors import crash_text
-from sneaker_bot.services import watch_runner
+from sneaker_bot.services import health, watch_runner
 from sneaker_bot.setting import BOT_TOKEN, bot, dp
 from sneaker_bot.startup import set_commands
 
@@ -56,11 +56,13 @@ async def main() -> None:
     await set_commands(bot)
     watcher = asyncio.create_task(watch_runner.loop(bot))
     digester = asyncio.create_task(watch_runner.digest_loop(bot))
+    checker = asyncio.create_task(health.loop(bot))
     try:
         await dp.start_polling(bot, skip_updates=False)
     finally:
         watcher.cancel()
         digester.cancel()
+        checker.cancel()
 
 
 if __name__ == '__main__':

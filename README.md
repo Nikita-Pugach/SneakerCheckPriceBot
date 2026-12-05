@@ -188,6 +188,11 @@ exit to `data/run.log`.
 An unhandled exception is reported to `ADMIN_ID` (the channel by default)
 right before the process exits, so a silent death turns into a message.
 
+Once a day, at 10:30, a canary search checks that every shop still returns
+products, and searches that stopped finding anything are reported too. A shop
+that quietly returns nothing is worse than a crash: the bot keeps answering
+"nothing found" and nobody notices.
+
 ## Project layout
 
 ```

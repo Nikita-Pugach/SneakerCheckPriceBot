@@ -160,6 +160,26 @@ def _start_of_day_utc() -> str:
     return midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def zero_stats(path: str | None = None, limit: int = 20) -> tuple[int, int]:
+    """(consecutive empty searches at the end, empty searches today)."""
+    with _connect(path) as connection:
+        rows = connection.execute(
+            "SELECT found FROM searches ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        streak = 0
+        for row in rows:
+            if row["found"] == 0:
+                streak += 1
+            else:
+                break
+
+        zeros_today = connection.execute(
+            "SELECT COUNT(*) FROM searches WHERE found = 0 AND created_at >= ?",
+            (_start_of_day_utc(),),
+        ).fetchone()[0]
+    return streak, int(zeros_today)
+
+
 def stats(path: str | None = None) -> dict:
     """Numbers for /stats: reach, activity and what people search for."""
     day_start = _start_of_day_utc()
