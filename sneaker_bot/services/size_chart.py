@@ -7,16 +7,21 @@ size, and a shoe that fits well is a better reference than any table.
 
 Sources checked 2026-12-05: nike.com/size-fit, adidas.com/help/size_charts,
 newbalance.com/size-guide, vans.com size chart, converse.com size-chart-guide,
-asics.com size-fit-guide, and the Puma/Reebok charts via size.ly and
-Bergfreunde (official pages were not reachable).
+asics.com size-fit-guide, mizuno.com.au, underarmour.com and saucony.com;
+Puma and Reebok through size.ly and Bergfreunde (official pages were not
+reachable).
 
 Reebok publishes measured foot length, not the CM label printed on the box.
 Its US/EU pairs are aligned here with the label convention used by the other
 brands, otherwise 27,5 cm would land a full size higher than everywhere else.
+
+Jordan is a Nike brand and uses the Nike chart. Mizuno and Saucony print the
+same centimetre/EU pairs for men and women, only the US numbering differs.
 """
 
 BRANDS = (
     "Nike",
+    "Jordan",
     "Adidas",
     "Puma",
     "New Balance",
@@ -24,6 +29,9 @@ BRANDS = (
     "Vans",
     "Converse",
     "Asics",
+    "Mizuno",
+    "Under Armour",
+    "Saucony",
 )
 
 
@@ -33,6 +41,21 @@ def _parse(points: str) -> dict[float, str]:
         centimetres, size = pair.split(":")
         table[float(centimetres)] = size
     return table
+
+
+# The men's and women's charts of these two share the centimetre/EU columns.
+_MIZUNO = _parse(
+    "22.5:36 23:36.5 23.5:37 24:38 24.5:38.5 25:39 25.5:40 26:40.5"
+    " 26.5:41 27:42 27.5:42.5 28:43 28.5:44 29:44.5 29.5:45 30:46"
+    " 30.5:46.5 31:47 32:48.5"
+)
+
+_SAUCONY = _parse(
+    "21:35 21.5:35.5 22:36 22.5:37 23:37.5 23.5:38 24:38.5 24.5:39"
+    " 25:40 25.5:40.5 26:41 26.5:42 27:42.5 27.5:43 28:44 28.5:44.5"
+    " 29:45 29.5:46 30:46.5 30.5:47 31:48 31.5:48.5 32:49 32.5:49.5"
+    " 33:50 34:51.5 35:53"
+)
 
 
 MEN = {
@@ -75,6 +98,13 @@ MEN = {
         " 26.5:42 27:42.5 27.5:43.5 28:44 28.5:45 29:46 29.5:46.5 30:47"
         " 30.5:48 31:49 31.5:49.5 32:50.5"
     ),
+    "Mizuno": _MIZUNO,
+    "Under Armour": _parse(
+        "25:40 25.5:40.5 26:41 26.5:42 27:42.5 27.5:43 28:44 28.5:44.5"
+        " 29:45 29.5:45.5 30:46 30.5:47 31:47.5 31.5:48 32:48.5 32.5:49"
+        " 33:49.5 33.5:50 34:50.5"
+    ),
+    "Saucony": _SAUCONY,
 }
 
 WOMEN = {
@@ -114,7 +144,17 @@ WOMEN = {
         "21.5:34.5 22:35 22.5:35.5 23:37 23.5:37.5 24:38 24.5:39 25:39.5"
         " 25.5:40 26:41.5 26.5:42 27:42.5 27.5:43.5 28:44 28.5:44.5 29:46"
     ),
+    "Mizuno": _MIZUNO,
+    "Under Armour": _parse(
+        "22.5:35.5 23:36 23.5:37.5 24:38.5 24.5:39 25:40 25.5:40.5 26:41"
+        " 26.5:42 27:42.5 27.5:43 28:44 28.5:44.5"
+    ),
+    "Saucony": _SAUCONY,
 }
+
+# Jordan is a Nike brand; the chart is the same, so there is no second source.
+MEN["Jordan"] = MEN["Nike"]
+WOMEN["Jordan"] = WOMEN["Nike"]
 
 
 def size_for(brand: str, gender: str, foot_cm: float) -> str | None:

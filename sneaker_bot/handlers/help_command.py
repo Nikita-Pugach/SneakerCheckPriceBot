@@ -48,8 +48,8 @@ HELP_TEXT = (
     "\n"
     "<b>Размер</b>\n"
     "Не знаете свой размер? Нажмите «📏 Узнать размер»: бот посчитает "
-    "EU-размеры по длине стопы для Nike, Adidas, Puma, New Balance, "
-    "Reebok, Vans, Converse и Asics.\n"
+    "EU-размеры по длине стопы для Nike, Jordan, Adidas, Puma, New Balance, "
+    "Reebok, Vans, Converse, Asics, Mizuno, Under Armour и Saucony.\n"
     "\n"
     "Команды: /start - меню, /help - эта справка."
 )

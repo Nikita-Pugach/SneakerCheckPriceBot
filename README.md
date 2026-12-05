@@ -34,8 +34,9 @@ in one sitting.
 - **News** - up to ten sneaker headlines from several RSS feeds, filtered so
   film, TV and music stories never get through.
 - **Size guide** - measure your foot once and see the matching EU size for
-  Nike, Adidas, Puma, New Balance, Reebok, Vans, Converse and Asics; the
-  measurement is remembered for next time.
+  Nike, Jordan, Adidas, Puma, New Balance, Reebok, Vans, Converse, Asics,
+  Mizuno, Under Armour and Saucony; the measurement is remembered for next
+  time.
 - **Subscription gate** - the bot checks that the user is subscribed to a channel
   before unlocking the menu.
 - **Menu-driven UI** - inline keyboards, no commands to memorise beyond `/start`.

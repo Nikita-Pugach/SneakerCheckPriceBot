@@ -5,18 +5,44 @@ from sneaker_bot.services.size_chart import BRANDS, size_for, table_for
 
 
 def test_every_brand_has_a_chart():
-    assert len(BRANDS) == 8
-    assert len(table_for("men", 27.0)) == 8
-    assert len(table_for("women", 25.0)) == 8
+    assert len(BRANDS) == 12
+    assert len(table_for("men", 27.0)) == 12
+    assert len(table_for("women", 25.0)) == 12
 
 
 def test_27_cm_in_men_tables():
     assert size_for("Nike", "men", 27.0) == "42.5"
+    assert size_for("Jordan", "men", 27.0) == "42.5"
     assert size_for("Adidas", "men", 27.0) == "42⅔"
     assert size_for("Puma", "men", 27.0) == "42"
     assert size_for("New Balance", "men", 27.0) == "42.5"
     assert size_for("Reebok", "men", 27.0) == "42"
     assert size_for("Vans", "men", 27.0) == "42"
+    assert size_for("Mizuno", "men", 27.0) == "42"
+    assert size_for("Under Armour", "men", 27.0) == "42.5"
+    assert size_for("Saucony", "men", 27.0) == "42.5"
+
+
+def test_jordan_uses_nike_sizes():
+    for centimetres in (25.0, 27.0, 27.5, 30.0):
+        assert size_for("Jordan", "men", centimetres) == size_for(
+            "Nike", "men", centimetres
+        )
+        assert size_for("Jordan", "women", centimetres) == size_for(
+            "Nike", "women", centimetres
+        )
+
+
+def test_mizuno_and_saucony_share_the_men_and_women_columns():
+    for brand in ("Mizuno", "Saucony"):
+        for centimetres in (24.0, 27.0, 27.5, 30.0):
+            assert size_for(brand, "men", centimetres) == size_for(
+                brand, "women", centimetres
+            )
+
+
+def test_under_armour_at_27_5():
+    assert size_for("Under Armour", "men", 27.5) == "43"
 
 
 def test_reebok_is_not_a_full_size_above_the_others():
