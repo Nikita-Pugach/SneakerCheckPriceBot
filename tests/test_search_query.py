@@ -2,6 +2,12 @@
 
 import pytest
 
+from sneaker_bot.parsers.price_parser import PER_CAT
+from sneaker_bot.services.price_search import (
+    KUFAR_SIZE_LIMIT,
+    _kufar_limit,
+    _kufar_text_query,
+)
 from sneaker_bot.services.search_query import (
     build_query,
     extract_size,
@@ -52,6 +58,19 @@ def test_extract_size_ignores_model_numbers_and_missing_sizes():
     assert extract_size("nike air max 90") is None
     assert extract_size("nike air max") is None
     assert extract_size("") is None
+
+
+def test_kufar_text_query_drops_the_size():
+    assert _kufar_text_query("nike air force 1 42.5") == "nike air force 1"
+    assert _kufar_text_query("nike 42") == "nike"
+    # A query that is only a size still has to search for something.
+    assert _kufar_text_query("42.5") == "42.5"
+
+
+def test_kufar_limit_is_larger_only_with_a_size():
+    assert _kufar_limit(42.5) == KUFAR_SIZE_LIMIT
+    assert _kufar_limit(None) == PER_CAT
+    assert KUFAR_SIZE_LIMIT > PER_CAT
 
 
 def test_every_token_must_match():

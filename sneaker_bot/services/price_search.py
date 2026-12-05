@@ -206,14 +206,28 @@ async def _shop_offers(query: str) -> list[Offer]:
     return offers
 
 
+KUFAR_SIZE_LIMIT = 20
+KUFAR_SIZE_PAGE = 200
+
+
+def _kufar_text_query(query: str) -> str:
+    """Kufar searches text; the size is applied as a field filter, not a word."""
+    return " ".join(title_tokens(query)) or query
+
+
+def _kufar_limit(size: float | None) -> int:
+    return KUFAR_SIZE_LIMIT if size is not None else PER_CAT
+
+
 async def _kufar_offers(query: str) -> list[Offer]:
     """Kufar answers in well under a second, so it goes first."""
     size = extract_size(query)
+    text_query = _kufar_text_query(query)
     # A size filter throws away most ads, so read a bigger page before it.
-    limit = 100 if size is not None else PER_CAT
-    page_size = 100 if size is not None else None
+    limit = KUFAR_SIZE_PAGE if size is not None else PER_CAT
+    page_size = KUFAR_SIZE_PAGE if size is not None else None
     async with aiohttp.ClientSession(headers=HEADERS) as session:
-        items = await kufar_search(session, query, limit, page_size=page_size)
+        items = await kufar_search(session, text_query, limit, page_size=page_size)
     if size is not None:
         adidas = "adidas" in query.lower()
         items = [
@@ -221,7 +235,7 @@ async def _kufar_offers(query: str) -> list[Offer]:
             for item in items
             if size_matches(item.get("sizes", []), size, adidas=adidas)
         ]
-    return _offers_from_kufar(items[:PER_CAT])
+    return _offers_from_kufar(items[: _kufar_limit(size)])
 
 
 def _offers_from_kufar(items: list[dict]) -> list[Offer]:
