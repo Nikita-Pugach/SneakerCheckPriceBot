@@ -148,7 +148,8 @@ async def size_button(query: CallbackQuery, state: FSMContext) -> None:
     except TelegramBadRequest:
         pass
 
-    await state.clear()
+    await state.set_state(None)
+    await state.update_data(prompt_refs=[])
     memo = size_memo.get(query.from_user.id)
     if memo:
         await _show_memo(query, state, memo)
@@ -191,7 +192,8 @@ async def change_gender(query: CallbackQuery, state: FSMContext) -> None:
         await query.answer()
     except TelegramBadRequest:
         pass
-    await state.clear()
+    await state.set_state(None)
+    await state.update_data(prompt_refs=[])
     await send_prompt(query, state, text=INTRO, reply_markup=_gender_keyboard())
     await _drop_old(query)
 
@@ -203,7 +205,7 @@ async def delete_memo(query: CallbackQuery, state: FSMContext) -> None:
     except TelegramBadRequest:
         pass
     size_memo.delete(query.from_user.id)
-    await state.clear()
+    await state.set_state(None)
     await record_and_send(
         query,
         state,
@@ -239,4 +241,4 @@ async def foot_text(message: Message, state: FSMContext) -> None:
         await message.delete()
     except TelegramBadRequest:
         pass
-    await state.clear()
+    await state.set_state(None)
