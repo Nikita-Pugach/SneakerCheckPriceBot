@@ -21,6 +21,7 @@ from sneaker_bot.services.ctx import callback_message, message_user
 from sneaker_bot.services.price_search import process_price_search
 from sneaker_bot.services.search_query import build_query
 from sneaker_bot.services.send_messages import send_prompt
+from sneaker_bot.services.size_chart import search_size
 from sneaker_bot.services.utils import replace_prompt
 from sneaker_bot.sub_checker import is_sub
 from sneaker_bot.tasks import tasks
@@ -78,12 +79,14 @@ async def _ask_model(ctx, state: FSMContext, brand: str) -> None:
 
 
 async def _ask_size(ctx, state: FSMContext) -> None:
+    data = await state.get_data()
+    brand = data.get("brand", "")
     await state.set_state(KnowPriceSG.waiting_for_size)
     await replace_prompt(
         ctx,
         state,
         text="Выберите размер кнопками или напишите его. «Не важно» - без размера.",
-        reply_markup=sizes_keyboard(),
+        reply_markup=sizes_keyboard(brand),
     )
 
 
@@ -235,7 +238,18 @@ async def model_text(message: Message, state: FSMContext):
 async def size_button(query: CallbackQuery, state: FSMContext):
     await _ack(query)
     value = (query.data or "").split(":", 1)[1]
-    await state.update_data(size="нет" if value == SKIP_SIZE_VALUE else value)
+    if value == SKIP_SIZE_VALUE:
+        size = "нет"
+    else:
+        try:
+            size = search_size(value)
+        except ValueError:
+            try:
+                await query.answer("Не понял размер", show_alert=True)
+            except TelegramBadRequest:
+                pass
+            return
+    await state.update_data(size=size)
     await _start_search(query, state, query.from_user.id)
 
 

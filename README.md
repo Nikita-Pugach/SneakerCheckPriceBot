@@ -42,6 +42,9 @@ in one sitting.
 - **Menu-driven UI** - inline keyboards, no commands to memorise beyond `/start`.
 - **Price filters** - a price cap, new or used only, and Kufar listings
   narrowed to Minsk, with pagination for long result lists.
+- **Size-aware search** - the size picked in the guided search filters Kufar;
+  bunt.by and sneakers.by do not publish sizes, so their results are marked as
+  unchecked.
 - **Search history** - every search is stored in SQLite and can be replayed
   with one tap; a repeat also shows how the price moved since last time.
 - **Price watches** - follow a query, optionally with a target price; the bot

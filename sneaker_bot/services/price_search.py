@@ -16,6 +16,7 @@ from sneaker_bot.menu.know_menu import know_menu
 from sneaker_bot.menu.results_menu import PAGE_SIZE, results_menu
 from sneaker_bot.parsers.bunt_api import search as bunt_search
 from sneaker_bot.parsers.kufar_parser import search as kufar_search
+from sneaker_bot.parsers.kufar_parser import size_matches
 from sneaker_bot.parsers.price_parser import (
     HEADERS,
     MAX_PAGES_SNEAK,
@@ -31,7 +32,7 @@ from sneaker_bot.services import cache, history
 from sneaker_bot.services.ctx import bot_of
 from sneaker_bot.services.offers import CONDITION_NEW, Offer, apply_filters, render, value_of
 from sneaker_bot.services.products import is_footwear, is_new
-from sneaker_bot.services.search_query import matches_title, title_tokens
+from sneaker_bot.services.search_query import extract_size, matches_title, title_tokens
 from sneaker_bot.services.send_messages import record_and_send
 from sneaker_bot.tasks import tasks
 
@@ -207,9 +208,20 @@ async def _shop_offers(query: str) -> list[Offer]:
 
 async def _kufar_offers(query: str) -> list[Offer]:
     """Kufar answers in well under a second, so it goes first."""
+    size = extract_size(query)
+    # A size filter throws away most ads, so read a bigger page before it.
+    limit = 100 if size is not None else PER_CAT
+    page_size = 100 if size is not None else None
     async with aiohttp.ClientSession(headers=HEADERS) as session:
-        items = await kufar_search(session, query, PER_CAT)
-    return _offers_from_kufar(items)
+        items = await kufar_search(session, query, limit, page_size=page_size)
+    if size is not None:
+        adidas = "adidas" in query.lower()
+        items = [
+            item
+            for item in items
+            if size_matches(item.get("sizes", []), size, adidas=adidas)
+        ]
+    return _offers_from_kufar(items[:PER_CAT])
 
 
 def _offers_from_kufar(items: list[dict]) -> list[Offer]:
@@ -226,6 +238,16 @@ def _offers_from_kufar(items: list[dict]) -> list[Offer]:
     ]
 
 
+def _size_note(size: float | None) -> str:
+    if size is None:
+        return ""
+    text = f"{size:g}".replace(".", ",")
+    return (
+        f"📏 Kufar: только размер {text}. "
+        "bunt.by и sneakers.by: размер не проверен."
+    )
+
+
 async def process_price_search(
     user_id: int,
     query_ctx: Message | CallbackQuery,
@@ -235,6 +257,8 @@ async def process_price_search(
 ) -> None:
     """Search every shop for `query` and present the result message."""
     logger.info("price search started for user %s, query=%r", user_id, query)
+    size = extract_size(query)
+    note = _size_note(size)
     loading = None
     early_message = None
 
@@ -305,12 +329,15 @@ async def process_price_search(
             await record_and_send(
                 query_ctx,
                 state,
-                text="😔 Ничего не найдено. Попробуйте изменить запрос или снять фильтры.",
+                text=(
+                    "😔 Ничего не найдено. Попробуйте изменить запрос или снять фильтры."
+                    + (f"\n\n{note}" if note else "")
+                ),
                 reply_markup=know_menu,
             )
             return
 
-        text = render(offers, previous_min=previous, limit=PAGE_SIZE)
+        text = render(offers, previous_min=previous, limit=PAGE_SIZE, size_note=note)
         total = len(apply_filters(offers))
         keyboard = results_menu(has_more=total > PAGE_SIZE)
 
@@ -340,6 +367,7 @@ async def process_price_search(
                 "city": None,
                 "previous_min": previous,
                 "shown": PAGE_SIZE,
+                "size_note": note,
             }
         )
 

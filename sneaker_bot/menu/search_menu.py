@@ -2,6 +2,8 @@
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
+from sneaker_bot.services.size_chart import search_size, sizes_for_brand
+
 POPULAR_BRANDS = ["Nike", "Adidas", "Puma", "New Balance", "Reebok", "Asics"]
 
 POPULAR_MODELS = {
@@ -53,10 +55,14 @@ def models_keyboard(brand: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def sizes_keyboard() -> InlineKeyboardMarkup:
+def sizes_keyboard(brand: str = "") -> InlineKeyboardMarkup:
+    sizes = sizes_for_brand(brand) if brand else SHOE_SIZES
     buttons = [
-        InlineKeyboardButton(text=str(size), callback_data=f"size:{size}")
-        for size in SHOE_SIZES
+        InlineKeyboardButton(
+            text=str(size),
+            callback_data=f"size:{search_size(str(size))}",
+        )
+        for size in sizes
     ]
     rows = _rows(buttons, 4)
     rows.append(

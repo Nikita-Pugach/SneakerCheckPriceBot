@@ -2,7 +2,12 @@
 
 import pytest
 
-from sneaker_bot.services.search_query import build_query, matches_title, title_tokens
+from sneaker_bot.services.search_query import (
+    build_query,
+    extract_size,
+    matches_title,
+    title_tokens,
+)
 
 
 @pytest.mark.parametrize(
@@ -36,6 +41,17 @@ def test_decimal_sizes_are_dropped_too():
 def test_two_digit_model_numbers_stay():
     # "90" is part of the model name, not a shoe size.
     assert title_tokens("nike air max 90") == ["nike", "air", "max", "90"]
+
+
+def test_extract_size_reads_a_decimal_size():
+    assert extract_size("nike air max 42.5") == 42.5
+    assert extract_size("adidas samba 42,5") == 42.5
+
+
+def test_extract_size_ignores_model_numbers_and_missing_sizes():
+    assert extract_size("nike air max 90") is None
+    assert extract_size("nike air max") is None
+    assert extract_size("") is None
 
 
 def test_every_token_must_match():

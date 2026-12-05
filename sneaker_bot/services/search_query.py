@@ -45,6 +45,19 @@ def title_tokens(query: str) -> list[str]:
     ]
 
 
+def extract_size(query: str) -> float | None:
+    """The first size-like word in the query, as a number.
+
+    Used by the Kufar filter: the guided search and typed queries both keep the
+    size in the query string, so no extra argument has to travel through the
+    history replay.
+    """
+    for word in (query or "").split():
+        if _is_size(word):
+            return float(word.replace(",", "."))
+    return None
+
+
 def matches_title(title: str, tokens: list[str]) -> bool:
     """True when every token is found in the title. No tokens means "anything"."""
     if not tokens:

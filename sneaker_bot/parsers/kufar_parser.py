@@ -18,6 +18,8 @@ FOOTWEAR_HINTS = (
     "босонож",
 )
 
+_SIZE_KEYS = {"men_shoes_size", "women_shoes_size", "shoes_size"}
+
 
 def format_price(value) -> str:
     """Kufar reports prices in kopecks; 0 means the seller did not set one."""
@@ -50,6 +52,44 @@ def _condition_and_region(ad: dict) -> tuple[str, str]:
     return condition, region
 
 
+def _sizes(ad: dict) -> list[str]:
+    """Every size the seller listed, as the strings Kufar uses ("42,5")."""
+    sizes: list[str] = []
+    for param in ad.get("ad_parameters") or []:
+        key = str(param.get("p") or "").lower()
+        if key not in _SIZE_KEYS:
+            continue
+        value = param.get("vl")
+        if isinstance(value, list):
+            sizes.extend(str(item) for item in value if item)
+        elif value:
+            sizes.append(str(value))
+    return sizes
+
+
+def _size_number(raw: str) -> float | None:
+    """A numeric size, or None for buckets like "<38"."""
+    text = raw.strip().replace(",", ".")
+    if not text or text[0] in "<>":
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def size_matches(sizes: list[str], wanted: float, adidas: bool = False) -> bool:
+    """True when one of the ad's sizes is the wanted one.
+
+    Kufar only has half sizes. Adidas prints thirds, and a third is rounded
+    down before the search, so the next half is accepted as well.
+    """
+    accepted = {wanted}
+    if adidas:
+        accepted.add(wanted + 0.5)
+    return any(_size_number(raw) in accepted for raw in sizes)
+
+
 def parse_ads(payload: dict, limit: int) -> list[dict]:
     """Turn an API response into offers: footwear, with a price."""
     items: list[dict] = []
@@ -69,6 +109,7 @@ def parse_ads(payload: dict, limit: int) -> list[dict]:
                 "url": url,
                 "condition": condition,
                 "region": region,
+                "sizes": _sizes(ad),
             }
         )
         if len(items) >= limit:
@@ -77,9 +118,15 @@ def parse_ads(payload: dict, limit: int) -> list[dict]:
 
 
 async def search(
-    session: aiohttp.ClientSession, query: str, limit: int = 5
+    session: aiohttp.ClientSession,
+    query: str,
+    limit: int = 5,
+    page_size: int | None = None,
 ) -> list[dict]:
-    params: dict[str, str | int] = {"query": query or "", "size": max(limit * 4, 20)}
+    params: dict[str, str | int] = {
+        "query": query or "",
+        "size": page_size or max(limit * 4, 20),
+    }
     try:
         async with session.get(SEARCH_URL, params=params, timeout=aiohttp.ClientTimeout(total=20)) as response:
             if response.status != 200:

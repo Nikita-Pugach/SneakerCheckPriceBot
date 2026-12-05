@@ -1,6 +1,6 @@
 """Kufar JSON parsing: footwear only, priced only, condition and city kept."""
 
-from sneaker_bot.parsers.kufar_parser import format_price, parse_ads
+from sneaker_bot.parsers.kufar_parser import format_price, parse_ads, size_matches
 
 PAYLOAD = {
     "ads": [
@@ -43,6 +43,23 @@ def test_condition_and_region_are_extracted():
     items = parse_ads(DETAILED, limit=5)
     assert items[0]["condition"] == "Б/у"
     assert items[0]["region"] == "Минск"
+    assert items[0]["sizes"] == ["42"]
+
+
+def test_size_matches_handles_a_comma():
+    assert size_matches(["42,5"], 42.5)
+    assert size_matches(["42,5"], 42.5, adidas=True)
+    assert not size_matches(["42"], 42.5)
+
+
+def test_adidas_accepts_the_next_half():
+    assert size_matches(["43"], 42.5, adidas=True)
+    assert not size_matches(["43"], 42.5, adidas=False)
+
+
+def test_size_buckets_are_ignored():
+    assert not size_matches(["<38"], 38.0)
+    assert not size_matches([], 42.5)
 
 
 def test_missing_parameters_give_empty_strings():

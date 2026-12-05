@@ -45,6 +45,7 @@ async def _rerender(
         previous_min=results.get("previous_min"),
         limit=shown,
         city=city,
+        size_note=results.get("size_note", ""),
     )
     keyboard = results_menu(
         max_price=max_price,

@@ -40,3 +40,24 @@ def test_size_keyboard_has_sizes_and_skip():
     assert f"size:{SHOE_SIZES[0]}" in data
     assert f"size:{SHOE_SIZES[-1]}" in data
     assert CALLBACK_SKIP_SIZE in data
+
+
+def test_nike_has_half_sizes_but_no_39_5():
+    data = callbacks(sizes_keyboard("Nike"))
+    assert "size:42.5" in data
+    assert "size:39.5" not in data
+
+
+def test_adidas_shows_thirds_instead_of_halves():
+    keyboard = sizes_keyboard("Adidas")
+    texts = [button.text for row in keyboard.inline_keyboard for button in row]
+    data = callbacks(keyboard)
+    assert "42⅔" in texts
+    assert "size:42.5" in data
+    assert "size:42⅔" not in data
+
+
+def test_unknown_brand_gets_the_default_whole_sizes():
+    data = callbacks(sizes_keyboard("Zzz"))
+    assert "size:39" in data
+    assert "size:46" in data

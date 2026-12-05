@@ -125,6 +125,7 @@ def render(
     previous_min: float | None = None,
     limit: int | None = None,
     city: str | None = None,
+    size_note: str = "",
 ) -> str:
     """Build the Telegram message for the offers that pass the filters.
 
@@ -185,5 +186,8 @@ def render(
 
     if len(visible) < len(filtered):
         message += f"\n\nПоказано {len(visible)} из {len(filtered)}."
+
+    if size_note:
+        message = f"{message}\n\n{size_note}"
 
     return message

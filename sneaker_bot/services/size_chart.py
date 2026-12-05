@@ -156,6 +156,55 @@ WOMEN = {
 MEN["Jordan"] = MEN["Nike"]
 WOMEN["Jordan"] = WOMEN["Nike"]
 
+_FRACTIONS = {"⅓": 1 / 3, "⅔": 2 / 3}
+
+
+def _size_value(label: str) -> float:
+    """Numeric value of "42", "42.5" or "42⅔"."""
+    for symbol, fraction in _FRACTIONS.items():
+        if label.endswith(symbol):
+            return float(label[:-1]) + fraction
+    return float(label.replace(",", "."))
+
+
+def search_size(label: str) -> str:
+    """The value to put into a search query.
+
+    Adidas prints thirds, while Kufar only has half sizes. A third is rounded
+    down to the nearest half, and the Kufar filter accepts the next half too.
+    """
+    if label.endswith(("⅓", "⅔")):
+        return f"{int(_size_value(label) * 2) / 2:g}"
+    return label
+
+
+def sizes_for_brand(
+    brand: str,
+    gender: str = "men",
+    low: float = 39,
+    high: float = 46,
+) -> list[str]:
+    """The brand's published EU sizes in a range, in ascending order."""
+    table = MEN if gender == "men" else WOMEN
+    lookup = {name.lower(): name for name in table}
+    points = table.get(lookup.get(brand.strip().lower(), ""))
+    if not points:
+        return [str(size) for size in range(int(low), int(high) + 1)]
+
+    found: list[tuple[float, str]] = []
+    for label in points.values():
+        value = _size_value(label)
+        if low <= value <= high:
+            found.append((value, label))
+
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for _, label in sorted(found):
+        if label not in seen:
+            seen.add(label)
+            ordered.append(label)
+    return ordered
+
 
 def size_for(brand: str, gender: str, foot_cm: float) -> str | None:
     """The nearest published EU size, or None when the chart does not cover it.

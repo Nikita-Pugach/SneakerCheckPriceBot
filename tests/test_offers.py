@@ -131,6 +131,11 @@ def test_no_footer_when_everything_is_visible():
     assert "Показано" not in text
 
 
+def test_size_note_is_appended_at_the_end():
+    text = render([make(price="200 BYN")], size_note="note")
+    assert text.endswith("note")
+
+
 
 def test_city_filter_keeps_only_the_matching_marketplace_offers():
     minsk = Offer(shop="kufar.by", title="Minsk pair", price="200 BYN", url="u1", region="Минск")

@@ -1,7 +1,13 @@
 """Size tables: the published values, the nearest lookup, and the input parser."""
 
 from sneaker_bot.handlers.size_button import parse_foot, parse_foot_cm, render_sizes
-from sneaker_bot.services.size_chart import BRANDS, size_for, table_for
+from sneaker_bot.services.size_chart import (
+    BRANDS,
+    search_size,
+    size_for,
+    sizes_for_brand,
+    table_for,
+)
 
 
 def test_every_brand_has_a_chart():
@@ -43,6 +49,28 @@ def test_mizuno_and_saucony_share_the_men_and_women_columns():
 
 def test_under_armour_at_27_5():
     assert size_for("Under Armour", "men", 27.5) == "43"
+
+
+def test_brand_sizes_are_in_range_and_ordered():
+    nike = sizes_for_brand("Nike")
+    assert nike[0] == "39"
+    assert nike[-1] == "46"
+    assert "42.5" in nike
+
+    adidas = sizes_for_brand("Adidas")
+    assert "42⅔" in adidas
+    assert "42.5" not in adidas
+
+
+def test_unknown_brand_falls_back_to_whole_sizes():
+    assert sizes_for_brand("Zzz") == [str(size) for size in range(39, 47)]
+
+
+def test_search_size_rounds_adidas_thirds_down():
+    assert search_size("42⅔") == "42.5"
+    assert search_size("43⅓") == "43"
+    assert search_size("42.5") == "42.5"
+    assert search_size("42") == "42"
 
 
 def test_reebok_is_not_a_full_size_above_the_others():
