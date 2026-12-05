@@ -107,16 +107,3 @@ async def run_check(bot: Bot, now: datetime | None = None) -> list[str]:
             _last_alert_date = today
 
     return issues
-
-
-async def loop(bot: Bot) -> None:
-    """One check a day, after the morning digest."""
-    while True:
-        await asyncio.sleep(seconds_until_check())
-        try:
-            await run_check(bot)
-        except asyncio.CancelledError:
-            return
-        except Exception:
-            logger.exception("health loop failed")
-        await asyncio.sleep(60)

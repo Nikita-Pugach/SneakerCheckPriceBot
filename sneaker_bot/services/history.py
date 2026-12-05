@@ -216,3 +216,17 @@ def stats(path: str | None = None) -> dict:
                 ).fetchall()
             ],
         }
+
+
+def prune_searches(keep: int = 100, path: str | None = None) -> int:
+    """Keep only the newest `keep` searches per user; returns rows removed."""
+    with _connect(path) as connection:
+        cursor = connection.execute(
+            "DELETE FROM searches WHERE id IN ("
+            "  SELECT s.id FROM searches s"
+            "  WHERE (SELECT COUNT(*) FROM searches t"
+            "         WHERE t.user_id = s.user_id AND t.id > s.id) >= ?"
+            ")",
+            (keep,),
+        )
+        return int(cursor.rowcount or 0)
