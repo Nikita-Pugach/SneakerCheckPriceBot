@@ -57,8 +57,8 @@ class SizeSG(StatesGroup):
     waiting_for_foot = State()
 
 
-def parse_foot_cm(text: str) -> float | None:
-    """A number from 21 to 33, rounded to the nearest half centimetre."""
+def parse_foot(text: str) -> tuple[float, float] | None:
+    """(entered, rounded to the nearest half centimetre), or None."""
     match = _NUMBER.search(text or "")
     if not match:
         return None
@@ -68,7 +68,13 @@ def parse_foot_cm(text: str) -> float | None:
         return None
     if not MIN_CM <= value <= MAX_CM:
         return None
-    return int(value * 2 + 0.5) / 2
+    return value, int(value * 2 + 0.5) / 2
+
+
+def parse_foot_cm(text: str) -> float | None:
+    """The rounded value, for callers that do not need the original."""
+    parsed = parse_foot(text)
+    return parsed[1] if parsed else None
 
 
 def _gender_label(gender: str) -> str:
@@ -79,13 +85,24 @@ def _format_cm(foot_cm: float) -> str:
     return f"{foot_cm:g}".replace(".", ",")
 
 
-def render_sizes(foot_cm: float, gender: str) -> str:
+def render_sizes(
+    foot_cm: float,
+    gender: str,
+    entered_cm: float | None = None,
+) -> str:
     rows = [
         f"{brand:<13}{size or '—':>5}" for brand, size in table_for(gender, foot_cm)
     ]
+    note = ""
+    if entered_cm is not None and abs(entered_cm - foot_cm) > 0.001:
+        note = (
+            f"\n<i>Ввели {_format_cm(entered_cm)} см, "
+            f"округлил до {_format_cm(foot_cm)} см.</i>"
+        )
     return (
         "📏 <b>Твой размер</b>\n\n"
-        f"Стопа: <b>{_format_cm(foot_cm)} см</b> · {_gender_label(gender)}\n\n"
+        f"Стопа: <b>{_format_cm(foot_cm)} см</b> · {_gender_label(gender)}"
+        f"{note}\n\n"
         f"<pre>{chr(10).join(rows)}</pre>\n\n"
         f"{DISCLAIMER}"
     )
@@ -217,8 +234,8 @@ async def delete_memo(query: CallbackQuery, state: FSMContext) -> None:
 
 @router.message(SizeSG.waiting_for_foot)
 async def foot_text(message: Message, state: FSMContext) -> None:
-    foot_cm = parse_foot_cm(message.text or "")
-    if foot_cm is None:
+    parsed = parse_foot(message.text or "")
+    if parsed is None:
         await replace_prompt(message, state, text=BAD_FOOT, reply_markup=back_menu)
         try:
             await message.delete()
@@ -226,6 +243,7 @@ async def foot_text(message: Message, state: FSMContext) -> None:
             pass
         return
 
+    entered_cm, foot_cm = parsed
     data = await state.get_data()
     gender = data.get("size_gender") or "men"
     size_memo.save(message_user(message).id, foot_cm, gender)
@@ -233,7 +251,7 @@ async def foot_text(message: Message, state: FSMContext) -> None:
     await record_and_send(
         message,
         state,
-        text=render_sizes(foot_cm, gender),
+        text=render_sizes(foot_cm, gender, entered_cm=entered_cm),
         reply_markup=_table_keyboard(has_memo=True),
     )
     await delete_last_prompt_on_reply(state, bot, message.chat.id)

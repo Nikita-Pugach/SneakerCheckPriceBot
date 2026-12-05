@@ -51,8 +51,8 @@ def test_digest_lists_every_watch():
     ]
     text = build_digest(rows)
     assert "Дайджест подписок" in text
-    assert "nike — от 210 BYN 🎯" in text
-    assert "samba — от 180 BYN" in text
+    assert "nike - от 210 BYN 🎯" in text
+    assert "samba - от 180 BYN" in text
 
 
 def test_digest_handles_a_watch_without_prices():

@@ -205,7 +205,7 @@ def build_digest(rows: list[dict]) -> str:
         target = row.get("target_price")
         if target and row["last_min"] <= target:
             mark = " 🎯"
-        lines.append(f"• {row['query']} — от {price}{mark}")
+        lines.append(f"• {row['query']} - от {price}{mark}")
 
     lines.append("")
     lines.append("Полный список: «🔔 Мои подписки».")

@@ -1,6 +1,6 @@
 """Size tables: the published values, the nearest lookup, and the input parser."""
 
-from sneaker_bot.handlers.size_button import parse_foot_cm, render_sizes
+from sneaker_bot.handlers.size_button import parse_foot, parse_foot_cm, render_sizes
 from sneaker_bot.services.size_chart import BRANDS, size_for, table_for
 
 
@@ -44,6 +44,12 @@ def test_parse_rounds_to_half_a_centimetre():
     assert parse_foot_cm("27.2") == 27.0
 
 
+def test_parse_keeps_the_entered_value():
+    assert parse_foot("27,3") == (27.3, 27.5)
+    assert parse_foot("27.5") == (27.5, 27.5)
+    assert parse_foot("abc") is None
+
+
 def test_parse_rejects_junk_and_out_of_range():
     for text in ("", "abc", "20", "34", "100"):
         assert parse_foot_cm(text) is None
@@ -55,3 +61,13 @@ def test_rendered_message_has_the_table_and_the_caveat():
     assert "Nike" in text
     assert "42.5" in text
     assert "ориентир" in text.lower()
+
+
+def test_rendered_message_explains_rounding():
+    text = render_sizes(27.5, "men", entered_cm=27.3)
+    assert "Ввели 27,3 см, округлил до 27,5 см." in text
+
+
+def test_rendered_message_is_quiet_without_rounding():
+    assert "округлил" not in render_sizes(27.5, "men")
+    assert "округлил" not in render_sizes(27.5, "men", entered_cm=27.5)
