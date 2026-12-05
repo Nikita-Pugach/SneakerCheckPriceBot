@@ -1,0 +1,57 @@
+"""Size tables: the published values, the nearest lookup, and the input parser."""
+
+from sneaker_bot.handlers.size_button import parse_foot_cm, render_sizes
+from sneaker_bot.services.size_chart import BRANDS, size_for, table_for
+
+
+def test_every_brand_has_a_chart():
+    assert len(BRANDS) == 8
+    assert len(table_for("men", 27.0)) == 8
+    assert len(table_for("women", 25.0)) == 8
+
+
+def test_27_cm_in_men_tables():
+    assert size_for("Nike", "men", 27.0) == "42.5"
+    assert size_for("Adidas", "men", 27.0) == "42⅔"
+    assert size_for("Puma", "men", 27.0) == "42"
+    assert size_for("New Balance", "men", 27.0) == "42.5"
+    assert size_for("Vans", "men", 27.0) == "42"
+
+
+def test_25_cm_in_women_tables():
+    assert size_for("Nike", "women", 25.0) == "39"
+    assert size_for("Adidas", "women", 25.0) == "40"
+
+
+def test_a_chart_that_does_not_cover_the_length_returns_none():
+    assert size_for("Puma", "women", 30.0) is None
+    assert size_for("Vans", "men", 23.0) is None
+
+
+def test_a_tie_goes_to_the_larger_size():
+    # 31.0 sits between Converse 30.5 (46.5) and 31.5 (48).
+    assert size_for("Converse", "men", 31.0) == "48"
+
+
+def test_parse_accepts_comma_dot_and_units():
+    assert parse_foot_cm("27") == 27.0
+    assert parse_foot_cm("27,5 см") == 27.5
+    assert parse_foot_cm("27.5cm") == 27.5
+
+
+def test_parse_rounds_to_half_a_centimetre():
+    assert parse_foot_cm("27.3") == 27.5
+    assert parse_foot_cm("27.2") == 27.0
+
+
+def test_parse_rejects_junk_and_out_of_range():
+    for text in ("", "abc", "20", "34", "100"):
+        assert parse_foot_cm(text) is None
+
+
+def test_rendered_message_has_the_table_and_the_caveat():
+    text = render_sizes(27.0, "men")
+    assert "Стопа: <b>27 см</b> · мужской" in text
+    assert "Nike" in text
+    assert "42.5" in text
+    assert "ориентир" in text.lower()

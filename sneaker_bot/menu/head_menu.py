@@ -24,6 +24,10 @@ head_menu = InlineKeyboardMarkup(
         ],
         [
             InlineKeyboardButton(
+                text="📏Узнать размер📏",
+                callback_data="size_button"
+            ),
+            InlineKeyboardButton(
                 text="🔔Мои подписки🔔",
                 callback_data="subs:list"
             )

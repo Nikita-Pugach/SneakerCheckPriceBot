@@ -8,6 +8,7 @@ from .history_button import router as history_router
 from .know_button import router as know_router
 from .news_button import router as news_router
 from .other_text import router as other_router
+from .size_button import router as size_router
 from .start_command import router as start_router
 from .stats_command import router as stats_router
 from .subscriptions_button import router as subscriptions_router
@@ -25,5 +26,6 @@ router.include_router(history_router)
 router.include_router(help_router)
 router.include_router(stats_router)
 router.include_router(subscriptions_router)
+router.include_router(size_router)
 router.include_router(text_query_router)
 router.include_router(other_router)

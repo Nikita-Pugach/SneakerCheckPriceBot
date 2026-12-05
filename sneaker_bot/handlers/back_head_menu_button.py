@@ -40,6 +40,9 @@ async def back_head_menu_button(query: CallbackQuery, state):
     except TelegramBadRequest:
         pass
 
+    # Leaving a flow through the menu button must not leave its FSM state
+    # behind: the next typed message would be read as an answer to it.
+    await state.clear()
     try:
         await state.update_data(menu_msg_id=sent.message_id)
     except Exception:

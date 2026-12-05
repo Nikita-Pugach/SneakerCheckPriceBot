@@ -6,9 +6,12 @@ from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message
+from aiogram.types import (
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+)
 
-from sneaker_bot.menu.back_menu import back_menu
 from sneaker_bot.services.send_messages import record_and_send
 
 router = Router()
@@ -43,13 +46,25 @@ HELP_TEXT = (
     "Раз в день присылаю дайджест по всем подпискам. "
     "Управление - «🔔 Мои подписки» в меню.\n"
     "\n"
+    "<b>Размер</b>\n"
+    "Не знаете свой размер? Нажмите «📏 Узнать размер»: бот посчитает "
+    "EU-размеры по длине стопы для Nike, Adidas, Puma, New Balance, "
+    "Reebok, Vans, Converse и Asics.\n"
+    "\n"
     "Команды: /start - меню, /help - эта справка."
+)
+
+help_menu = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [InlineKeyboardButton(text="📏 Узнать размер", callback_data="size_button")],
+        [InlineKeyboardButton(text="🏠 В меню", callback_data="back_main")],
+    ]
 )
 
 
 @router.message(Command("help"))
 async def help_command(message: Message, state: FSMContext) -> None:
-    await record_and_send(message, state, text=HELP_TEXT, reply_markup=back_menu)
+    await record_and_send(message, state, text=HELP_TEXT, reply_markup=help_menu)
     try:
         await message.delete()
     except TelegramBadRequest:
@@ -62,4 +77,4 @@ async def help_button(query, state: FSMContext) -> None:
         await query.answer(cache_time=2)
     except TelegramBadRequest:
         pass
-    await record_and_send(query, state, text=HELP_TEXT, reply_markup=back_menu)
+    await record_and_send(query, state, text=HELP_TEXT, reply_markup=help_menu)
