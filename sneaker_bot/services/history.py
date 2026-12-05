@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sneaker_bot.services.price_format import format_amount
 
@@ -62,14 +62,14 @@ def save_search(
     path: str | None = None,
 ) -> int:
     """Remember one completed search and return its id."""
-    created = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    created = datetime.now(UTC).isoformat(timespec="seconds")
     with _connect(path) as connection:
         cursor = connection.execute(
             "INSERT INTO searches (user_id, query, brand, model, size, found, min_price, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (user_id, query, brand, model, size, found, min_price, created),
         )
-        return int(cursor.lastrowid)
+        return int(cursor.lastrowid or 0)
 
 
 def recent(user_id: int, limit: int = 8, path: str | None = None) -> list[dict]:
@@ -140,7 +140,7 @@ def touch_user(
     path: str | None = None,
 ) -> None:
     """Remember that this person opened the bot; called on every /start."""
-    moment = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    moment = datetime.now(UTC).isoformat(timespec="seconds")
     with _connect(path) as connection:
         connection.execute(
             "INSERT INTO users (user_id, username, first_name, first_seen, last_seen, starts)"
@@ -157,7 +157,7 @@ def touch_user(
 def _start_of_day_utc() -> str:
     now = datetime.now().astimezone()
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    return midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
+    return midnight.astimezone(UTC).isoformat(timespec="seconds")
 
 
 def zero_stats(path: str | None = None, limit: int = 20) -> tuple[int, int]:
@@ -184,7 +184,7 @@ def stats(path: str | None = None) -> dict:
     """Numbers for /stats: reach, activity and what people search for."""
     day_start = _start_of_day_utc()
     week_start = (
-        datetime.now(timezone.utc) - timedelta(days=7)
+        datetime.now(UTC) - timedelta(days=7)
     ).isoformat(timespec="seconds")
 
     with _connect(path) as connection:

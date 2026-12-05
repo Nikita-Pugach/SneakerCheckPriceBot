@@ -2,17 +2,16 @@ import asyncio
 from html import escape
 
 from aiogram import Router
-
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
 from sneaker_bot.menu.watching_news_menu import RssCb, make_nav_kb
+from sneaker_bot.services.ctx import callback_message
 from sneaker_bot.services.process_news_flow import process_news_flow
 from sneaker_bot.services.send_head_menu import send_head_menu
 from sneaker_bot.services.send_messages import record_and_send
 from sneaker_bot.sub_checker import is_sub
 from sneaker_bot.tasks import tasks
-
 
 router = Router()
 
@@ -48,7 +47,7 @@ async def news_nav(query: CallbackQuery, callback_data: RssCb, state: FSMContext
 
     entry = entries[idx]
     kb = make_nav_kb(idx, len(entries) - 1)
-    await query.message.edit_text(
+    await callback_message(query).edit_text(
         f"<b>{escape(entry.title)}</b>\n"
         f'<a href="{escape(entry.link, quote=True)}">Читать</a>',
         reply_markup=kb
@@ -64,4 +63,4 @@ async def close_news_button(query: CallbackQuery, state: FSMContext):
         text="📩Выберите дальнейшее действие:📩",
     )
     await state.update_data(menu_msg_id=sent.message_id)
-    await query.message.delete()
+    await callback_message(query).delete()

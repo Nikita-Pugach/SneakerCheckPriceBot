@@ -4,13 +4,15 @@ from functools import wraps
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import CallbackQuery, Message
 from dotenv import load_dotenv
 
+from sneaker_bot.services.ctx import message_user
 from sneaker_bot.setting import bot
 
 load_dotenv()
-ID_CHANNEL = os.getenv("ID_CHANNEL")
+# An empty value disables the check: get_chat_member fails and we fail open.
+ID_CHANNEL = os.getenv("ID_CHANNEL") or ""
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +44,7 @@ def is_sub(func):
         if query is not None:
             user_id = query.from_user.id
         elif message is not None:
-            user_id = message.from_user.id
+            user_id = message_user(message).id
         else:
             return await func(*args, **kwargs)
 

@@ -6,7 +6,6 @@ runs one known-good query a day and complains to the owner when a source
 returns nothing, or when searches stop finding anything at all.
 """
 
-import asyncio
 import logging
 import os
 from datetime import datetime, timedelta
@@ -102,8 +101,7 @@ async def run_check(bot: Bot, now: datetime | None = None) -> list[str]:
     issues = build_issues(counts, streak, zeros_today)
     logger.info("health check: counts=%s streak=%s zeros_today=%s", counts, streak, zeros_today)
 
-    if issues and _last_alert_date != today:
-        if await send_alert(bot, issues):
-            _last_alert_date = today
+    if issues and _last_alert_date != today and await send_alert(bot, issues):
+        _last_alert_date = today
 
     return issues

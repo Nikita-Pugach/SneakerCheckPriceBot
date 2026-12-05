@@ -1,5 +1,6 @@
 """Offers: filters and rendering under them."""
 
+from sneaker_bot.menu.results_menu import CITY_MINSK, results_menu
 from sneaker_bot.services.offers import (
     CONDITION_NEW,
     CONDITION_USED,
@@ -156,9 +157,6 @@ def test_no_city_means_everywhere():
         Offer(shop="kufar.by", title="b", price="200 BYN", url="u2", region="Гомель"),
     ]
     assert len(apply_filters(offers, city=None)) == 2
-
-
-from sneaker_bot.menu.results_menu import CITY_MINSK, results_menu
 
 
 def test_city_buttons_mark_the_active_choice():

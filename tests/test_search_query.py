@@ -2,7 +2,7 @@
 
 import pytest
 
-from sneaker_bot.services.search_query import build_query
+from sneaker_bot.services.search_query import build_query, matches_title, title_tokens
 
 
 @pytest.mark.parametrize(
@@ -22,10 +22,6 @@ from sneaker_bot.services.search_query import build_query
 )
 def test_build_query(brand, model, size, expected):
     assert build_query(brand, model, size) == expected
-
-# --- title matching -------------------------------------------------------
-
-from sneaker_bot.services.search_query import matches_title, title_tokens
 
 
 def test_size_is_not_a_title_token():

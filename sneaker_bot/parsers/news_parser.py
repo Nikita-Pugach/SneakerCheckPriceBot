@@ -5,7 +5,6 @@ import logging
 import os
 import time
 from calendar import timegm
-from typing import List
 
 import aiohttp
 import feedparser
@@ -103,7 +102,7 @@ def is_sneaker_entry(entry) -> bool:
 
 async def fetch_rss_page(session: aiohttp.ClientSession, page: int, base_url: str) -> list:
     url = base_url if page == 1 else f"{base_url}?paged={page}"
-    async with session.get(url, timeout=REQUEST_TIMEOUT) as response:
+    async with session.get(url, timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)) as response:
         if response.status == 404:
             return []
         response.raise_for_status()
@@ -141,7 +140,7 @@ async def _collect_from(session: aiohttp.ClientSession, base_url: str) -> list:
     return collected
 
 
-async def fetch_news(limit: int = RECENT_LIMIT) -> tuple[List, bool]:
+async def fetch_news(limit: int = RECENT_LIMIT) -> tuple[list, bool]:
     """Entries and a flag: True when they fit the LAST_HOURS window.
 
     When every feed is down the list is empty; when the feeds answer but have
@@ -176,7 +175,7 @@ async def fetch_news(limit: int = RECENT_LIMIT) -> tuple[List, bool]:
     return [], False
 
 
-async def fetch_entries_last_day() -> List:
+async def fetch_entries_last_day() -> list:
     """Backwards-compatible helper: only the entries inside the window."""
     entries, fresh = await fetch_news()
     return entries if fresh else []

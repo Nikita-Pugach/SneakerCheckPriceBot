@@ -3,9 +3,9 @@
 import logging
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
@@ -15,6 +15,7 @@ from aiogram.types import (
 
 from sneaker_bot.menu.back_menu import back_menu
 from sneaker_bot.services import subscriptions
+from sneaker_bot.services.ctx import bot_of, callback_message
 from sneaker_bot.services.offers import Offer, value_of
 from sneaker_bot.services.price_format import parse_price
 from sneaker_bot.services.send_messages import record_and_send, send_prompt
@@ -38,7 +39,9 @@ def _bot(ctx):
 
 
 def _chat_id(ctx) -> int:
-    return ctx.message.chat.id if isinstance(ctx, CallbackQuery) else ctx.chat.id
+    if isinstance(ctx, CallbackQuery):
+        return callback_message(ctx).chat.id
+    return ctx.chat.id
 
 
 async def _ack(ctx, text: str | None = None, alert: bool = False) -> None:
@@ -103,7 +106,7 @@ async def _render_list(query: CallbackQuery, state: FSMContext) -> None:
         )
 
     try:
-        await query.message.edit_text(text, reply_markup=_list_keyboard(rows))
+        await callback_message(query).edit_text(text, reply_markup=_list_keyboard(rows))
     except TelegramBadRequest as exc:
         logger.debug("could not edit the subscriptions message: %s", exc)
 
@@ -211,7 +214,7 @@ async def target_cancel(query: CallbackQuery, state: FSMContext) -> None:
     await query.answer("Отменено")
     await state.set_state(None)
     await record_and_send(query, state, text="Хорошо, не слежу.", reply_markup=back_menu)
-    await delete_last_prompt_on_reply(state, query.bot, query.message.chat.id)
+    await delete_last_prompt_on_reply(state, bot_of(query), callback_message(query).chat.id)
 
 
 @router.message(SubSG.waiting_for_target)

@@ -8,6 +8,7 @@ from aiogram.types import CallbackQuery
 
 from sneaker_bot.menu.watching_news_menu import make_nav_kb
 from sneaker_bot.parsers.news_parser import fetch_news
+from sneaker_bot.services.ctx import bot_of, callback_message
 from sneaker_bot.services.send_messages import record_and_send
 from sneaker_bot.tasks import tasks
 
@@ -24,7 +25,7 @@ async def process_news_flow(query: CallbackQuery, state: FSMContext) -> None:
         loading = await record_and_send(query, state, text="Ищем интересные новости...")
 
         try:
-            await query.message.delete()
+            await callback_message(query).delete()
         except TelegramBadRequest:
             pass
 
@@ -61,7 +62,9 @@ async def process_news_flow(query: CallbackQuery, state: FSMContext) -> None:
     finally:
         if loading is not None:
             try:
-                await query.bot.delete_message(chat_id=loading.chat.id, message_id=loading.message_id)
+                await bot_of(query).delete_message(
+                    chat_id=loading.chat.id, message_id=loading.message_id
+                )
             except TelegramBadRequest:
                 pass
             except Exception as exc:

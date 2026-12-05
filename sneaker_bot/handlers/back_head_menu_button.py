@@ -2,11 +2,12 @@
 import logging
 
 from aiogram import Router
-from aiogram.types import CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import CallbackQuery
 
-from sneaker_bot.services.send_head_menu import send_head_menu
+from sneaker_bot.services.ctx import callback_message
 from sneaker_bot.services.messages import purge
+from sneaker_bot.services.send_head_menu import send_head_menu
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -22,7 +23,8 @@ async def back_head_menu_button(query: CallbackQuery, state):
     try:
         # Keep the menu the user tapped until the new one is sent: an empty
         # chat in between makes Telegram show its start button.
-        keep = (query.message.chat.id, query.message.message_id)
+        message = callback_message(query)
+        keep = (message.chat.id, message.message_id)
         await purge(state, query.bot, keep=keep)
     except Exception as exc:
         logger.warning("purge failed: %s", exc)
@@ -34,7 +36,7 @@ async def back_head_menu_button(query: CallbackQuery, state):
     )
 
     try:
-        await query.message.delete()
+        await callback_message(query).delete()
     except TelegramBadRequest:
         pass
 

@@ -11,6 +11,8 @@ Telegram-бот, который ищет и сравнивает цены на �
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![tests](https://github.com/Nikita-Pugach/SneakerCheckPriceBot/actions/workflows/tests.yml/badge.svg)](https://github.com/Nikita-Pugach/SneakerCheckPriceBot/actions/workflows/tests.yml)
+![ruff](https://img.shields.io/badge/ruff-checked-261230)
+![mypy](https://img.shields.io/badge/mypy-checked-2A6DB2)
 
 > Попробовать: [@SneakersCheckPrice_bot](https://t.me/SneakersCheckPrice_bot)
 
@@ -88,6 +90,7 @@ Kufar - это объявления, а не магазин: состояние 
 | Новости | feedparser |
 | Конфигурация | python-dotenv |
 | Пакеты | Poetry |
+| Линтер и типы | ruff, mypy, pre-commit |
 | Запуск | Docker (python:3.12-slim) |
 
 ## Быстрый старт
@@ -102,6 +105,17 @@ poetry run python -m sneaker_bot.main
 
 Понадобится токен от [@BotFather](https://t.me/BotFather) и канал, подписку на
 который бот будет проверять.
+
+## Качество кода
+
+```bash
+ruff check .        # линтер
+mypy sneaker_bot    # типы
+pytest -q           # тесты
+pre-commit install  # те же проверки перед каждым коммитом
+```
+
+CI запускает все три на каждый пуш.
 
 ## Конфигурация
 

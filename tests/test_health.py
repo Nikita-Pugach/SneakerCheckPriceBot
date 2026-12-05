@@ -1,6 +1,6 @@
 """The daily source check: what counts as a problem, and what does not."""
 
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sneaker_bot.services.health import build_issues, seconds_until_check
 

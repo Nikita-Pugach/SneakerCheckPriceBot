@@ -57,7 +57,7 @@ def model_key(title: str) -> str:
 
 def find_groups(offers: list["Offer"], min_shops: int = 2) -> list[list["Offer"]]:
     """Offers that describe the same model in at least `min_shops` shops."""
-    buckets: dict[str, list["Offer"]] = {}
+    buckets: dict[str, list[Offer]] = {}
     for offer in offers:
         key = model_key(offer.title)
         if not key:

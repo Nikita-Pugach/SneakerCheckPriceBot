@@ -1,0 +1,17 @@
+# Run `pre-commit install` once. The hooks go through Poetry, so they use the
+# project environment and its pinned tool versions, not whatever is globally on
+# PATH.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: poetry run ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy
+        entry: poetry run mypy sneaker_bot
+        language: system
+        pass_filenames: false
+        types_or: [python, pyi]

@@ -79,9 +79,9 @@ def parse_ads(payload: dict, limit: int) -> list[dict]:
 async def search(
     session: aiohttp.ClientSession, query: str, limit: int = 5
 ) -> list[dict]:
-    params = {"query": query or "", "size": max(limit * 4, 20)}
+    params: dict[str, str | int] = {"query": query or "", "size": max(limit * 4, 20)}
     try:
-        async with session.get(SEARCH_URL, params=params, timeout=20) as response:
+        async with session.get(SEARCH_URL, params=params, timeout=aiohttp.ClientTimeout(total=20)) as response:
             if response.status != 200:
                 logger.warning("kufar returned HTTP %s", response.status)
                 return []

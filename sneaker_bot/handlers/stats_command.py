@@ -11,6 +11,7 @@ from aiogram.types import Message
 
 from sneaker_bot.menu.back_menu import back_menu
 from sneaker_bot.services import history
+from sneaker_bot.services.ctx import message_user
 from sneaker_bot.services.send_messages import record_and_send
 
 router = Router()
@@ -60,7 +61,7 @@ def build_stats_text(data: dict) -> str:
 
 @router.message(Command("stats"))
 async def stats_command(message: Message, state: FSMContext) -> None:
-    if not is_owner(message.from_user.id):
+    if not is_owner(message_user(message).id):
         await message.answer(DENIED)
         return
 

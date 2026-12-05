@@ -1,16 +1,17 @@
 from aiogram import Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
 from sneaker_bot.menu.head_menu import head_menu
+from sneaker_bot.services.ctx import callback_message
 from sneaker_bot.services.send_messages import record_and_send
 from sneaker_bot.sub_checker import is_sub
-
 
 router = Router()
 
 @router.callback_query(lambda c: c.data == "check_button")
 @is_sub
-async def check_button(query: CallbackQuery, state: CallbackQuery):
+async def check_button(query: CallbackQuery, state: FSMContext):
     await query.answer()
     await record_and_send(
         query,
@@ -23,4 +24,4 @@ async def check_button(query: CallbackQuery, state: CallbackQuery):
             """,
         reply_markup=head_menu
     )
-    await query.message.delete()
+    await callback_message(query).delete()

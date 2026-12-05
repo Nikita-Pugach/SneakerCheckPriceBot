@@ -20,8 +20,10 @@ SEARCH_URL = "https://bunt.by/wp-json/wc/store/v1/products"
 def format_price(prices: dict) -> str:
     """WooCommerce reports minor units: 20500 with minor_unit 2 is 205 BYN."""
     raw = prices.get("price")
+    if raw is None:
+        return ""
     try:
-        minor = int(prices.get("currency_minor_unit", 2))
+        minor = int(prices.get("currency_minor_unit") or 2)
         value = int(raw) / (10 ** minor)
     except (TypeError, ValueError):
         return ""
@@ -56,9 +58,9 @@ def parse_products(payload: list, limit: int) -> list[dict]:
 
 
 async def search(session: aiohttp.ClientSession, query: str, limit: int = 5) -> list[dict]:
-    params = {"search": query or "", "per_page": max(limit * 4, 20)}
+    params: dict[str, str | int] = {"search": query or "", "per_page": max(limit * 4, 20)}
     try:
-        async with session.get(SEARCH_URL, params=params, timeout=20) as response:
+        async with session.get(SEARCH_URL, params=params, timeout=aiohttp.ClientTimeout(total=20)) as response:
             if response.status != 200:
                 logger.warning("bunt API returned HTTP %s", response.status)
                 return []

@@ -2,8 +2,9 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable
 from html import escape
-from typing import Union
+from typing import Any
 
 import aiohttp
 from aiogram.exceptions import TelegramBadRequest
@@ -27,6 +28,7 @@ from sneaker_bot.parsers.price_parser import (
     find_title_and_link,
 )
 from sneaker_bot.services import cache, history
+from sneaker_bot.services.ctx import bot_of
 from sneaker_bot.services.offers import CONDITION_NEW, Offer, apply_filters, render, value_of
 from sneaker_bot.services.products import is_footwear, is_new
 from sneaker_bot.services.search_query import matches_title, title_tokens
@@ -47,7 +49,7 @@ async def _price_of(session: aiohttp.ClientSession, item: tuple[str, str]) -> tu
     """Fetch a product page and return (title, price, url)."""
     title, url = item
     try:
-        response = await session.get(url, timeout=20)
+        response = await session.get(url, timeout=aiohttp.ClientTimeout(total=20))
         response.raise_for_status()
         soup = BeautifulSoup(await response.text(), "lxml")
         price = extract_price(soup)
@@ -150,7 +152,7 @@ async def _shop_offers(query: str) -> list[Offer]:
     phrase = " ".join(tokens)
 
     async with aiohttp.ClientSession(headers=HEADERS) as session:
-        tasks = [bunt_search(session, phrase, PER_CAT)]
+        tasks: list[Awaitable[Any]] = [bunt_search(session, phrase, PER_CAT)]
         tasks += [
             _collect_catalog(session, url, page_url, tokens, PER_CAT, max_pages)
             for _shop, _category, url, page_url, max_pages in specs
@@ -175,7 +177,7 @@ async def _shop_offers(query: str) -> list[Offer]:
                 )
 
         found: list[tuple[str, str, str, str]] = []
-        for spec, result in zip(specs, catalog_results):
+        for spec, result in zip(specs, catalog_results, strict=True):
             shop, category, url = spec[0], spec[1], spec[2]
             if isinstance(result, BaseException):
                 logger.warning("catalogue %s failed: %s", url, result)
@@ -226,7 +228,7 @@ def _offers_from_kufar(items: list[dict]) -> list[Offer]:
 
 async def process_price_search(
     user_id: int,
-    query_ctx: Union[Message, CallbackQuery],
+    query_ctx: Message | CallbackQuery,
     state: FSMContext,
     query: str,
     stale_prompt: dict | None = None,
@@ -240,10 +242,14 @@ async def process_price_search(
         """Remove the step prompt only once something else is on screen."""
         if not stale_prompt:
             return
+        chat_id = stale_prompt.get("chat_id")
+        message_id = stale_prompt.get("message_id")
+        if chat_id is None or message_id is None:
+            return
         try:
-            await query_ctx.bot.delete_message(
-                chat_id=stale_prompt.get("chat_id"),
-                message_id=stale_prompt.get("message_id"),
+            await bot_of(query_ctx).delete_message(
+                chat_id=chat_id,
+                message_id=message_id,
             )
         except Exception:
             pass
@@ -345,7 +351,7 @@ async def process_price_search(
         # previously the cleanup lived after the try block and was skipped.
         if loading is not None:
             try:
-                await query_ctx.bot.delete_message(
+                await bot_of(query_ctx).delete_message(
                     chat_id=loading.chat.id, message_id=loading.message_id
                 )
             except TelegramBadRequest:

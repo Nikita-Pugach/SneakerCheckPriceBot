@@ -1,6 +1,5 @@
 """Search history stored in SQLite."""
 
-import sqlite3
 
 import pytest
 

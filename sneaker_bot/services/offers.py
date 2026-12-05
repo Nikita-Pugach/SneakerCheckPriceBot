@@ -31,7 +31,7 @@ class Offer:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Offer":
-        known = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
+        known = set(cls.__dataclass_fields__)  # type: ignore[attr-defined]
         return cls(**{key: value for key, value in data.items() if key in known})
 
 

@@ -8,6 +8,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 
 from sneaker_bot.menu.results_menu import CITY_MINSK, PAGE_SIZE, results_menu
+from sneaker_bot.services.ctx import callback_message
 from sneaker_bot.services.offers import Offer, apply_filters, render
 from sneaker_bot.sub_checker import is_sub
 
@@ -53,7 +54,7 @@ async def _rerender(
     )
 
     try:
-        await query.message.edit_text(
+        await callback_message(query).edit_text(
             _trim(text), reply_markup=keyboard, disable_web_page_preview=True
         )
     except TelegramBadRequest as exc:

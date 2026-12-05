@@ -4,7 +4,7 @@ import logging
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import StatesGroup, State
+from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, Message
 
 from sneaker_bot.menu.back_menu import back_menu
@@ -17,10 +17,11 @@ from sneaker_bot.menu.search_menu import (
     sizes_keyboard,
 )
 from sneaker_bot.services import cooldown
+from sneaker_bot.services.ctx import callback_message, message_user
 from sneaker_bot.services.price_search import process_price_search
 from sneaker_bot.services.search_query import build_query
 from sneaker_bot.services.send_messages import send_prompt
-from sneaker_bot.services.utils import delete_last_prompt_on_reply, replace_prompt
+from sneaker_bot.services.utils import replace_prompt
 from sneaker_bot.sub_checker import is_sub
 from sneaker_bot.tasks import tasks
 
@@ -37,11 +38,15 @@ class KnowPriceSG(StatesGroup):
 
 
 def _chat_id(ctx) -> int:
-    return ctx.message.chat.id if isinstance(ctx, CallbackQuery) else ctx.chat.id
+    if isinstance(ctx, CallbackQuery):
+        return callback_message(ctx).chat.id
+    return ctx.chat.id
 
 
 def _message_of(ctx) -> Message:
-    return ctx.message if isinstance(ctx, CallbackQuery) else ctx
+    if isinstance(ctx, CallbackQuery):
+        return callback_message(ctx)
+    return ctx
 
 
 async def _notify(ctx, text: str) -> None:
@@ -133,7 +138,7 @@ def launch_search(
                 ),
                 timeout=SEARCH_TIMEOUT,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("price search timed out for user %s", user_id)
             await _notify(ctx, "Поиск занял слишком много времени. Попробуйте ещё раз.")
         except Exception:
@@ -167,7 +172,7 @@ async def search_know_button(query: CallbackQuery, state: FSMContext):
     )
 
     try:
-        await query.message.delete()
+        await callback_message(query).delete()
     except TelegramBadRequest:
         pass
 
@@ -177,7 +182,7 @@ async def search_know_button(query: CallbackQuery, state: FSMContext):
 @is_sub
 async def brand_button(query: CallbackQuery, state: FSMContext):
     await _ack(query)
-    await _ask_model(query, state, query.data.split(":", 1)[1])
+    await _ask_model(query, state, (query.data or "").split(":", 1)[1])
 
 
 @router.message(KnowPriceSG.waiting_for_brand)
@@ -198,7 +203,7 @@ async def brand_text(message: Message, state: FSMContext):
 @is_sub
 async def model_button(query: CallbackQuery, state: FSMContext):
     await _ack(query)
-    value = query.data.split(":", 1)[1]
+    value = (query.data or "").split(":", 1)[1]
 
     if value == CUSTOM_MODEL_VALUE:
         await replace_prompt(
@@ -229,7 +234,7 @@ async def model_text(message: Message, state: FSMContext):
 @is_sub
 async def size_button(query: CallbackQuery, state: FSMContext):
     await _ack(query)
-    value = query.data.split(":", 1)[1]
+    value = (query.data or "").split(":", 1)[1]
     await state.update_data(size="нет" if value == SKIP_SIZE_VALUE else value)
     await _start_search(query, state, query.from_user.id)
 
@@ -241,7 +246,7 @@ async def size_text(message: Message, state: FSMContext):
     if not size:
         return
     await state.update_data(size=size)
-    await _start_search(message, state, message.from_user.id)
+    await _start_search(message, state, message_user(message).id)
     try:
         await message.delete()
     except TelegramBadRequest:

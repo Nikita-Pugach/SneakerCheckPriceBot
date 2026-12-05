@@ -1,17 +1,17 @@
 import logging
-from typing import Union
 
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import CallbackQuery, Message
 
+from sneaker_bot.services.ctx import callback_message
 from sneaker_bot.services.messages import track
 
 logger = logging.getLogger(__name__)
 
 
 async def record_and_send(
-    ctx: Union[Message, CallbackQuery],
+    ctx: Message | CallbackQuery,
     state: FSMContext,
     text: str,
     **kwargs,
@@ -24,7 +24,7 @@ async def record_and_send(
             await ctx.answer()
         except TelegramBadRequest:
             pass
-        sent = await ctx.message.answer(text, **kwargs)
+        sent = await callback_message(ctx).answer(text, **kwargs)
     else:
         sent = await ctx.answer(text, **kwargs)
 
@@ -33,7 +33,7 @@ async def record_and_send(
 
 
 async def send_prompt(
-    ctx: Union[Message, CallbackQuery],
+    ctx: Message | CallbackQuery,
     state: FSMContext,
     text: str,
     **kwargs,

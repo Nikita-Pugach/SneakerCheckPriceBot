@@ -15,9 +15,8 @@ from aiogram.types import (
 
 from sneaker_bot.handlers.know_button import launch_search
 from sneaker_bot.services import cooldown
-from sneaker_bot.services.utils import delete_last_prompt_on_reply, replace_prompt
-from sneaker_bot.services.send_messages import send_prompt
 from sneaker_bot.services.text_query import clean_query
+from sneaker_bot.services.utils import replace_prompt
 from sneaker_bot.sub_checker import is_sub
 
 router = Router()
@@ -86,8 +85,8 @@ async def choose_buttons(query: CallbackQuery, state: FSMContext) -> None:
     await state.update_data(pending_query=None)
 
     # Reuse the guided flow: it sets the state and sends the brand keyboard.
-    from sneaker_bot.menu.search_menu import brands_keyboard
     from sneaker_bot.handlers.know_button import KnowPriceSG
+    from sneaker_bot.menu.search_menu import brands_keyboard
 
     await state.set_state(KnowPriceSG.waiting_for_brand)
     await replace_prompt(

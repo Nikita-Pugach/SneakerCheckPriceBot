@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 DEFAULT_PATH = os.getenv("DB_PATH", os.path.join("data", "bot.db"))
 
@@ -52,7 +52,7 @@ def _migrate(connection: sqlite3.Connection) -> None:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def add(
@@ -100,7 +100,7 @@ def add(
             " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
             (user_id, query, max_price, condition, city, target_price, _now()),
         )
-        return int(cursor.lastrowid)
+        return int(cursor.lastrowid or 0)
 
 
 def list_for_user(user_id: int, path: str | None = None) -> list[dict]:

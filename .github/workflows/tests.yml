@@ -21,5 +21,11 @@ jobs:
           poetry config virtualenvs.create false
           poetry install --no-root --no-interaction
 
+      - name: Lint
+        run: ruff check .
+
+      - name: Type check
+        run: mypy sneaker_bot
+
       - name: Run tests
         run: pytest -q

@@ -6,12 +6,11 @@ import sys
 
 from aiogram import Bot
 
+from sneaker_bot.handlers import router as main_router
+from sneaker_bot.services import housekeeping, watch_runner
 from sneaker_bot.services.errors import crash_text
-from sneaker_bot.services import housekeeping, health, watch_runner
 from sneaker_bot.setting import BOT_TOKEN, bot, dp
 from sneaker_bot.startup import set_commands
-
-from sneaker_bot.handlers import router as main_router
 
 dp.include_router(main_router)
 
@@ -26,7 +25,7 @@ def setup_logging() -> None:
     if directory:
         os.makedirs(directory, exist_ok=True)
 
-    handlers = [logging.StreamHandler()]
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
     try:
         handlers.append(
             logging.handlers.RotatingFileHandler(

@@ -1,6 +1,6 @@
 """Watch notifications: what gets sent, and when it stays quiet."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from sneaker_bot.services.offers import Offer
 from sneaker_bot.services.watch_runner import build_message, in_quiet_hours

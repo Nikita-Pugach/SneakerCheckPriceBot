@@ -3,7 +3,7 @@
 import asyncio
 import logging
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
@@ -62,22 +62,27 @@ def build_message(
     previous = row.get("last_min")
     target = row.get("target_price")
 
-    if target is not None and price <= target:
-        # On the first run the target itself is the news; later only a new low.
-        if first_run or previous is None or price < previous - 0.5:
-            return (
-                f"🎯 {row['query']}\n"
-                f"{format_amount(price)}, твой порог {format_amount(target)}\n{tail}"
-            )
+    if (
+        target is not None
+        and price <= target
+        and (first_run or previous is None or price < previous - 0.5)
+    ):
+        return (
+            f"🎯 {row['query']}\n"
+            f"{format_amount(price)}, твой порог {format_amount(target)}\n{tail}"
+        )
 
-    if previous is not None and price < previous - 0.5:
-        if target is None or price <= target:
-            drop = previous - price
-            return (
-                f"🔔 {row['query']}\n"
-                f"📉 {format_amount(price)}, было {format_amount(previous)} "
-                f"(−{format_amount(drop)})\n{tail}"
-            )
+    if (
+        previous is not None
+        and price < previous - 0.5
+        and (target is None or price <= target)
+    ):
+        drop = previous - price
+        return (
+            f"🔔 {row['query']}\n"
+            f"📉 {format_amount(price)}, было {format_amount(previous)} "
+            f"(−{format_amount(drop)})\n{tail}"
+        )
 
     if new_count > 0 and (target is None or price <= target):
         return (
@@ -95,7 +100,7 @@ async def collect_offers(query: str) -> list[Offer]:
 
 async def check_one(bot: Bot, row: dict, now: datetime | None = None) -> bool:
     """Check one subscription. Returns True when a message was sent."""
-    moment = now or datetime.now(timezone.utc)
+    moment = now or datetime.now(UTC)
     offers = await collect_offers(row["query"])
     filtered = apply_filters(
         offers,
@@ -120,14 +125,17 @@ async def check_one(bot: Bot, row: dict, now: datetime | None = None) -> bool:
     )
 
     message = ""
-    if _cooldown_passed(row, moment) and not in_quiet_hours():
-        if has_baseline or meets_target:
-            new_count = len(new_urls) if row.get("max_price") is None or (
-                cheapest is not None and cheapest <= (row.get("max_price") or 0)
-            ) else 0
-            message = build_message(
-                row, filtered, new_count, first_run=not has_baseline
-            )
+    if (
+        _cooldown_passed(row, moment)
+        and not in_quiet_hours()
+        and (has_baseline or meets_target)
+    ):
+        new_count = len(new_urls) if row.get("max_price") is None or (
+            cheapest is not None and cheapest <= (row.get("max_price") or 0)
+        ) else 0
+        message = build_message(
+            row, filtered, new_count, first_run=not has_baseline
+        )
 
     if message:
         try:

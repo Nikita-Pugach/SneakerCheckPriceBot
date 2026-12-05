@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from sneaker_bot.services import housekeeping, history
+from sneaker_bot.services import history, housekeeping
 
 
 @pytest.fixture()

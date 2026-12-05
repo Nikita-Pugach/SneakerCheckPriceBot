@@ -11,6 +11,8 @@ in one sitting.
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![tests](https://github.com/Nikita-Pugach/SneakerCheckPriceBot/actions/workflows/tests.yml/badge.svg)](https://github.com/Nikita-Pugach/SneakerCheckPriceBot/actions/workflows/tests.yml)
+![ruff](https://img.shields.io/badge/ruff-checked-261230)
+![mypy](https://img.shields.io/badge/mypy-checked-2A6DB2)
 
 > Try it: [@SneakersCheckPrice_bot](https://t.me/SneakersCheckPrice_bot)
 
@@ -89,6 +91,7 @@ store, so adding a store means adding one function and registering it.
 | News | feedparser |
 | Config | python-dotenv |
 | Packaging | Poetry |
+| Lint and types | ruff, mypy, pre-commit |
 | Runtime | Docker (python:3.12-slim) |
 
 ## Quick start
@@ -103,6 +106,17 @@ poetry run python -m sneaker_bot.main
 
 You need a bot token from [@BotFather](https://t.me/BotFather) and a channel the
 bot can check subscriptions against.
+
+## Code quality
+
+```bash
+ruff check .        # lint
+mypy sneaker_bot    # types
+pytest -q           # tests
+pre-commit install  # the same checks before every commit
+```
+
+CI runs all three on every push.
 
 ## Configuration
 

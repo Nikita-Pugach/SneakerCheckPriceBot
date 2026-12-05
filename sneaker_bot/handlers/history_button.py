@@ -10,6 +10,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMar
 from sneaker_bot.handlers.know_button import launch_search
 from sneaker_bot.menu.back_menu import back_menu
 from sneaker_bot.services import cooldown, history
+from sneaker_bot.services.ctx import callback_message
 from sneaker_bot.services.send_messages import record_and_send
 from sneaker_bot.sub_checker import is_sub
 
@@ -62,7 +63,7 @@ async def show_history(query: CallbackQuery, state: FSMContext) -> None:
         )
 
     try:
-        await query.message.delete()
+        await callback_message(query).delete()
     except TelegramBadRequest:
         pass
 
@@ -82,7 +83,7 @@ async def history_action(query: CallbackQuery, state: FSMContext) -> None:
             removed = 0
         await query.answer(f"Удалено записей: {removed}")
         try:
-            await query.message.edit_text("🕓 История очищена.", reply_markup=back_menu)
+            await callback_message(query).edit_text("🕓 История очищена.", reply_markup=back_menu)
         except TelegramBadRequest:
             pass
         return

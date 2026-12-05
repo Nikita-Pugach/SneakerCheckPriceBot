@@ -61,9 +61,9 @@ def extract_price(soup: BeautifulSoup) -> str:
         if not element:
             continue
         if element.name == "meta":
-            return normalize_price(element.get("content", "").strip())
+            return normalize_price(str(element.get("content") or "").strip())
         if element.has_attr("data-price"):
-            return normalize_price(element["data-price"])
+            return normalize_price(str(element["data-price"] or ""))
         price = normalize_price(element.get_text(" ", strip=True))
         if price != "—":
             return price
@@ -135,7 +135,7 @@ def find_title_and_link(card, base: str):
 
 async def fetch_html(session: aiohttp.ClientSession, url: str) -> BeautifulSoup | None:
     try:
-        response = await session.get(url, timeout=20, allow_redirects=True)
+        response = await session.get(url, timeout=aiohttp.ClientTimeout(total=20), allow_redirects=True)
         if response.status != 200:
             return None
         return BeautifulSoup(await response.text(), "lxml")
