@@ -15,7 +15,13 @@ def test_27_cm_in_men_tables():
     assert size_for("Adidas", "men", 27.0) == "42⅔"
     assert size_for("Puma", "men", 27.0) == "42"
     assert size_for("New Balance", "men", 27.0) == "42.5"
+    assert size_for("Reebok", "men", 27.0) == "42"
     assert size_for("Vans", "men", 27.0) == "42"
+
+
+def test_reebok_is_not_a_full_size_above_the_others():
+    assert size_for("Reebok", "men", 27.5) == "42.5"
+    assert size_for("Nike", "men", 27.5) == "43"
 
 
 def test_25_cm_in_women_tables():

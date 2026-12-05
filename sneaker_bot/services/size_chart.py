@@ -9,6 +9,10 @@ Sources checked 2026-12-05: nike.com/size-fit, adidas.com/help/size_charts,
 newbalance.com/size-guide, vans.com size chart, converse.com size-chart-guide,
 asics.com size-fit-guide, and the Puma/Reebok charts via size.ly and
 Bergfreunde (official pages were not reachable).
+
+Reebok publishes measured foot length, not the CM label printed on the box.
+Its US/EU pairs are aligned here with the label convention used by the other
+brands, otherwise 27,5 cm would land a full size higher than everywhere else.
 """
 
 BRANDS = (
@@ -53,8 +57,9 @@ MEN = {
         " 30:46.5 30.5:47 31:47.5 31.5:48.5 32:49 33:50"
     ),
     "Reebok": _parse(
-        "24:38.5 24.5:39 25:40 25.5:40.5 26:41 26.5:42 27:43 27.5:44"
-        " 28:44.5 28.5:45 29:45.5 29.5:46 30:47 30.5:48 31:48.5 31.5:49 32:50"
+        "24.5:38.5 25:39 25.5:40 26:40.5 26.5:41 27:42 27.5:42.5"
+        " 28:43 28.5:44 29:44.5 29.5:45 30:45.5 30.5:46 31:47 31.5:48"
+        " 32:48.5 33:50"
     ),
     "Vans": _parse(
         "24:38 24.5:38.5 25:39 25.5:40 26:40.5 26.5:41 27:42 27.5:42.5"
@@ -93,8 +98,8 @@ WOMEN = {
         " 29:44 29.5:45 30:45.5 30.5:46 31:46.5 32:48 32.5:49"
     ),
     "Reebok": _parse(
-        "21.5:35 22:35.5 22.5:36 23:37 23.5:38 24:38.5 24.5:39 25:40"
-        " 25.5:40.5 26:41 26.5:42 27:42.5 27.5:44"
+        "22:35 22.5:35.5 23:36 23.5:37 24:37.5 24.5:38 25:38.5"
+        " 25.5:39 26:40 26.5:40.5 27:41 27.5:42 28:42.5 28.5:43 29:44"
     ),
     "Vans": _parse(
         "21.5:34.5 22:35 22.5:36 23:36.5 23.5:37 24:38 24.5:38.5 25:39"
