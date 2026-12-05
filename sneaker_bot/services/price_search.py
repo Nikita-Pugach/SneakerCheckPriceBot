@@ -219,15 +219,29 @@ def _kufar_limit(size: float | None) -> int:
     return KUFAR_SIZE_LIMIT if size is not None else PER_CAT
 
 
+def _matches_any_title_token(title: str, tokens: list[str]) -> bool:
+    """Kufar matches tags too; keep an ad only when its title has a query word."""
+    if not tokens:
+        return True
+    haystack = (title or "").lower()
+    return any(token in haystack for token in tokens)
+
+
 async def _kufar_offers(query: str) -> list[Offer]:
     """Kufar answers in well under a second, so it goes first."""
     size = extract_size(query)
     text_query = _kufar_text_query(query)
+    tokens = title_tokens(query)
     # A size filter throws away most ads, so read a bigger page before it.
     limit = KUFAR_SIZE_PAGE if size is not None else PER_CAT
     page_size = KUFAR_SIZE_PAGE if size is not None else None
     async with aiohttp.ClientSession(headers=HEADERS) as session:
         items = await kufar_search(session, text_query, limit, page_size=page_size)
+    items = [
+        item
+        for item in items
+        if _matches_any_title_token(item.get("title", ""), tokens)
+    ]
     if size is not None:
         adidas = "adidas" in query.lower()
         items = [

@@ -7,6 +7,7 @@ from sneaker_bot.services.price_search import (
     KUFAR_SIZE_LIMIT,
     _kufar_limit,
     _kufar_text_query,
+    _matches_any_title_token,
 )
 from sneaker_bot.services.search_query import (
     build_query,
@@ -71,6 +72,19 @@ def test_kufar_limit_is_larger_only_with_a_size():
     assert _kufar_limit(42.5) == KUFAR_SIZE_LIMIT
     assert _kufar_limit(None) == PER_CAT
     assert KUFAR_SIZE_LIMIT > PER_CAT
+
+
+def test_kufar_title_filter_keeps_a_partial_match():
+    tokens = ["puma", "suede"]
+    assert _matches_any_title_token("Кеды PUMA", tokens)
+    assert _matches_any_title_token("Пум Suede", tokens)
+    assert _matches_any_title_token("Nike, Asics, Kappa. Puma.", tokens)
+    assert not _matches_any_title_token("кроссовки asics", tokens)
+    assert not _matches_any_title_token("Футболка Lacoste", tokens)
+
+
+def test_kufar_title_filter_without_tokens_keeps_everything():
+    assert _matches_any_title_token("что угодно", [])
 
 
 def test_every_token_must_match():
