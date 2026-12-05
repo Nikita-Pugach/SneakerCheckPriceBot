@@ -151,14 +151,19 @@ single long poller, and the second one dies with `409 Conflict`.
 The bot is started by hand, on purpose: it should never decide on its own to
 wake Docker on a laptop.
 
-`bot_menu.cmd` is a small menu with four actions:
+`bot_menu.cmd` is a small menu with five actions:
 
 ```
 1. start   - open Docker Desktop if needed, wait for the engine, compose up -d
 2. stop    - docker compose down
 3. logs    - last 20 lines of the container log
+4. backup  - consistent copy of data/bot.db into data/backups, keeps 14 days
 0. exit
 ```
+
+The backup uses the SQLite backup API rather than a file copy: the bot writes
+in WAL mode, and a plain copy can catch a half-written page. Snapshots are
+named `bot-YYYY-MM-DD.db`, so one per day and older ones are pruned.
 
 Put a shortcut to it on the Desktop:
 
